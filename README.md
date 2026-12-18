@@ -58,8 +58,8 @@ It's plain HTML, CSS and ES5 JavaScript with no build step and no external reque
 ## Design rules (please keep)
 
 - **Ô Ăn Quan must look like the real game.** Do not put numbers or counts on the board: every stone is drawn as a
-  pebble lying in its cell, and the Quan is one big stone. Do not add back a drawn hand; in Step by step the cell being
-  sown is shaded and the stones in hand are drawn under the board.
+  pebble lying in its cell, and the Quan is one big stone. In Step by step (the default) a clearly drawn hand
+  carries the stones in its palm and drops them one per cell.
 - **E-ink first.** Only black, white and one light grey (#bbb, always under black text). No gradients, animations or
   transitions, and buttons at least 44 px.
 

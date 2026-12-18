@@ -10,7 +10,7 @@
 html,body{margin:0;padding:0;background:#fff;color:#000;font-family:Georgia,"Times New Roman",serif}
 body{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:rgba(0,0,0,0)}
 *{-webkit-box-sizing:border-box;box-sizing:border-box}
-#page{max-width:820px;margin:0 auto;padding:12px 14px;text-align:center}
+#page{position:relative;max-width:820px;margin:0 auto;padding:12px 14px;text-align:center}
 .home{display:inline-block;color:#000;font-size:16px;padding:8px 12px;border:2px solid #000;text-decoration:none}
 .topbar{text-align:left;margin-bottom:8px}
 
@@ -50,8 +50,14 @@ body{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:rgba(0,0,0,0)}
 .tray .qn{position:relative;display:inline-block;left:0;top:0;margin:0 4px;vertical-align:middle;width:34px;height:28px;border-width:4px}
 .tray .qn i{left:6px;top:4px;width:9px}
 .tray{display:block;min-height:18px;line-height:16px;margin-top:3px}
-#handRow{min-height:34px;font-size:17px;margin:0 0 4px;text-align:left}
-#handRow .lbl{font-weight:bold;margin-right:6px}
+/* The hand that sows: a big, plainly drawn open hand (thick black outline, white glove fill) holding
+   its stones in the palm. It jumps from cell to cell with each stone instead of sliding, because
+   sliding makes e-ink redraw many times and leaves ghost images. */
+#hand{position:absolute;left:0;top:0;width:86px;height:96px;display:none;z-index:20;pointer-events:none}
+#hand svg{width:100%;height:100%;overflow:visible}
+#hand .gl{fill:#fff;stroke:#000;stroke-width:5;stroke-linejoin:round}
+#hand .ln{fill:none;stroke:#000;stroke-width:3;stroke-linecap:round}
+#hand .st{fill:#000;stroke:#000;stroke-width:1}
 /* Selected cell: thick inner frame. Cell being sown in step-by-step: light fill.
    Where the last move started: dashed inner frame. */
 #board td.sel{-webkit-box-shadow:inset 0 0 0 6px #000;box-shadow:inset 0 0 0 6px #000}
@@ -108,7 +114,17 @@ body{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:rgba(0,0,0,0)}
       <td id="pit7" class="sq" onclick="pitClick(7)"></td>
     </tr>
   </table>
-  <div id="handRow"></div>
+  <div id="hand"><svg viewBox="0 0 100 112" aria-hidden="true">
+    <rect class="gl" x="22" y="6" width="15" height="52" rx="7.5"/>
+    <rect class="gl" x="38" y="2" width="15" height="56" rx="7.5"/>
+    <rect class="gl" x="54" y="4" width="15" height="54" rx="7.5"/>
+    <rect class="gl" x="70" y="12" width="14" height="46" rx="7"/>
+    <rect class="gl" x="2" y="44" width="15" height="40" rx="7.5" transform="rotate(-38 9 64)"/>
+    <rect class="gl" x="18" y="40" width="68" height="52" rx="20"/>
+    <rect class="gl" x="28" y="88" width="48" height="20" rx="4"/>
+    <path class="ln" d="M37 40 V50 M53 40 V50 M69 42 V50"/>
+    <g id="handStones"></g>
+  </svg></div>
   <div id="sideBottom" class="side"></div>
 
   <div id="controlArea">
@@ -128,12 +144,12 @@ body{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:rgba(0,0,0,0)}
       <label for="level">AI</label>
       <select id="level"><option value="1">Easy</option><option value="2" selected>Normal</option><option value="3">Hard</option></select>
       <label for="anim">Moves</label>
-      <select id="anim" onchange="saveAnim()"><option value="instant" selected>Instant</option><option value="steps">Step by step</option></select>
+      <select id="anim" onchange="saveAnim()"><option value="steps" selected>Step by step</option><option value="instant">Instant</option></select>
     </div>
     <div class="help">Tap one of your cells that has stones, then <b>Left</b> or <b>Right</b> to sow them one per cell.
     Every stone lies in its cell as on a real board. The big white stone is a Quan, worth 5 points.
-    A dashed frame marks where the last move started. <b>Step by step</b> drops one stone at a time, shades the cell being
-    sown and shows the stones still in hand under the board;
+    A dashed frame marks where the last move started. <b>Step by step</b> (the default) shows the hand picking up the stones and
+    dropping them one per cell, with the stones still in hand in its palm;
     <b>Instant</b> shows only the result.</div>
   </div>
 </div>
@@ -144,7 +160,7 @@ function initialState(){return{seeds:[0,5,5,5,5,5,0,5,5,5,5,5],mandarins:[true,f
 function cloneState(s){return{seeds:s.seeds.slice(0),mandarins:s.mandarins.slice(0),scores:s.scores.slice(0),quans:(s.quans||[0,0]).slice(0),player:s.player,over:s.over,message:s.message}}
 function newGame(){lastNote="";handNote="";lastStart=-1;curPit=-1;state=initialState();selectedPit=-1;historyStack=[];aiBusy=false;animating=false;prepareTurn(state);render()}
 function undoMove(){if(aiBusy||animating||historyStack.length===0)return;var mode=document.getElementById("mode").value;lastNote="";lastStart=-1;state=historyStack.pop();if(mode==="computer"&&state.player===TOP&&historyStack.length>0)state=historyStack.pop();selectedPit=-1;curPit=-1;render()}
-function initGame(){var a=null;try{a=window.localStorage.getItem("oaq-anim")}catch(e){}if(a==="steps")document.getElementById("anim").value="steps";newGame()}
+function initGame(){var a=null;try{a=window.localStorage.getItem("oaq-anim")}catch(e){}if(a==="instant")document.getElementById("anim").value="instant";newGame()}
 function saveAnim(){try{window.localStorage.setItem("oaq-anim",document.getElementById("anim").value)}catch(e){}}
 function isQuan(i){return i===0||i===6}
 function nextIndex(i,d){var n=i+d;if(n>11)n=0;if(n<0)n=11;return n}
@@ -183,7 +199,7 @@ function startAnimatedMove(pit,dir,done){var plan=computeMovePlan(state,pit,dir)
   /* One stone per step: only the count in one cell and one line of text change, so e-ink redraws little. */
   function step(){var a,delay,pts;if(idx>=plan.actions.length){finish();return}a=plan.actions[idx++];curPit=a.pit;
     if(a.type==="pickup"){handCount=a.count;state.seeds[a.pit]=0;handNote="Picked up "+handCount+(handCount>1?" stones.":" stone.");delay=900}
-    else if(a.type==="drop"){state.seeds[a.pit]++;handCount--;handNote="Sowing one stone per cell.";delay=550}
+    else if(a.type==="drop"){state.seeds[a.pit]++;handCount--;handNote="Sowing one stone per cell: "+handCount+" left in hand.";delay=550}
     else{pts=a.seeds+(a.mandarin?5:0);state.scores[player]+=pts;state.seeds[a.pit]=0;if(a.mandarin){state.mandarins[a.pit]=false;state.quans[player]++}handCount=0;handNote="Captured "+pts+".";delay=1200}
     render();setTimeout(step,delay)}
   render();setTimeout(step,300)}
@@ -206,13 +222,23 @@ function trayHtml(q,stones){var h='<span class="tray">',k;for(k=0;k<q;k++)h+='<s
 function sideHtml(p){var s=state.scores[p],q=state.quans[p],stones=s-q*5,how;
   if(stones>=0)how=trayHtml(q,stones);else how=trayHtml(q,0)+'<span class="how">Borrowed '+(-stones)+' stones to refill.</span>';
   return '<span class="pts">'+s+'</span><span class="nm">'+whoName(p)+'</span>'+how}
+/* Place the hand over the cell being sown and draw the stones it holds in its palm. */
+var handShown=-2,handDrawn=-1;
+function drawHand(){var el=document.getElementById("hand"),pit,cell,page,r,pr,k,s,cols,g;
+  if(!animating||curPit<0){if(handShown!==-1){el.style.display="none";handShown=-1}return}
+  if(handDrawn!==handCount){s="";cols=6;for(k=0;k<Math.min(handCount,18);k++)s+='<ellipse class="st" cx="'+(30+(k%cols)*9+(Math.floor(k/cols)%2)*4)+'" cy="'+(58+Math.floor(k/cols)*9)+'" rx="4.2" ry="3.4"/>';
+    g=document.getElementById("handStones");g.innerHTML=s;handDrawn=handCount}
+  if(handShown!==curPit){cell=document.getElementById("pit"+curPit);page=document.getElementById("page");r=cell.getBoundingClientRect();pr=page.getBoundingClientRect();
+    el.style.left=Math.round(r.left-pr.left+r.width/2-el.offsetWidth*0.55)+"px";
+    el.style.top=Math.round(r.top-pr.top+(isQuan(curPit)?r.height*0.3:r.height*0.15)-el.offsetHeight*0.2)+"px";
+    el.style.display="block";handShown=curPit}}
 var lastHtml={};
 function setHtml(id,h){if(lastHtml[id]===h)return;lastHtml[id]=h;document.getElementById(id).innerHTML=h}
 function setClass(id,c){var el=document.getElementById(id);if(el.className!==c)el.className=c}
 function render(){if(!state)return;var i,c,status,sel,enabled,who=whoName(state.player);
   for(i=0;i<12;i++){setHtml("pit"+i,pitHtml(i));c=i===0?"qL":(i===6?"qR":"sq"+((i===1||i===11)?" first":""));
     if(i===selectedPit)c+=" sel";if(i===curPit)c+=" cur";if(i===lastStart&&!animating)c+=" last";setClass("pit"+i,c)}
-  setHtml("handRow",animating&&handCount>0?'<span class="lbl">In hand:</span>'+trayHtml(0,handCount).replace('class="tray"','class="tray" style="display:inline"'):"");
+  drawHand();
   setHtml("sideTop",sideHtml(TOP));setHtml("sideBottom",sideHtml(BOTTOM));
   setClass("sideTop","side"+(!state.over&&state.player===TOP?" active":""));setClass("sideBottom","side"+(!state.over&&state.player===BOTTOM?" active":""));
   if(state.over)status=state.message.replace("Game over - ","Game over: ");else if(animating)status=who+(who==="You"?" are":" is")+" moving";
