@@ -53,11 +53,11 @@ body{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:rgba(0,0,0,0)}
 /* The hand that sows: a big, plainly drawn open hand (thick black outline, white glove fill) holding
    its stones in the palm. It jumps from cell to cell with each stone instead of sliding, because
    sliding makes e-ink redraw many times and leaves ghost images. */
-#hand{position:absolute;left:0;top:0;width:86px;height:96px;display:none;z-index:20;pointer-events:none}
+#hand{position:absolute;left:0;top:0;width:96px;height:135px;display:none;z-index:20;pointer-events:none}
 #hand svg{width:100%;height:100%;overflow:visible}
-#hand .gl{fill:#fff;stroke:#000;stroke-width:5;stroke-linejoin:round}
-#hand .ln{fill:none;stroke:#000;stroke-width:3;stroke-linecap:round}
-#hand .st{fill:#000;stroke:#000;stroke-width:1}
+#hand .gl{fill:#fff;stroke:#000;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
+#hand .ln{fill:none;stroke:#000;stroke-width:2;stroke-linecap:round}
+#hand .st{fill:#000}
 /* Selected cell: thick inner frame. Cell being sown in step-by-step: light fill.
    Where the last move started: dashed inner frame. */
 #board td.sel{-webkit-box-shadow:inset 0 0 0 6px #000;box-shadow:inset 0 0 0 6px #000}
@@ -114,15 +114,12 @@ body{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:rgba(0,0,0,0)}
       <td id="pit7" class="sq" onclick="pitClick(7)"></td>
     </tr>
   </table>
-  <div id="hand"><svg viewBox="0 0 100 112" aria-hidden="true">
-    <rect class="gl" x="22" y="6" width="15" height="52" rx="7.5"/>
-    <rect class="gl" x="38" y="2" width="15" height="56" rx="7.5"/>
-    <rect class="gl" x="54" y="4" width="15" height="54" rx="7.5"/>
-    <rect class="gl" x="70" y="12" width="14" height="46" rx="7"/>
-    <rect class="gl" x="2" y="44" width="15" height="40" rx="7.5" transform="rotate(-38 9 64)"/>
-    <rect class="gl" x="18" y="40" width="68" height="52" rx="20"/>
-    <rect class="gl" x="28" y="88" width="48" height="20" rx="4"/>
-    <path class="ln" d="M37 40 V50 M53 40 V50 M69 42 V50"/>
+  <div id="hand"><svg viewBox="0 0 88 124" aria-hidden="true">
+    <path class="gl" d="M31 112 C30 102 27 94 25 86 C20 80 12 72 7 62 C4 56 9 50 14 54 C20 59 25 65 30 67 C29 52 27 36 26 22 C25 13 36 11 37 20 C38 30 41 39 43 46 C43 33 44 21 45 13 C45 4 57 5 56 14 C56 25 56 36 56 46 C57 36 59 26 61 19 C63 11 73 13 71 21 C70 30 68 39 67 48 C69 42 72 36 75 32 C78 25 86 29 83 35 C80 43 77 50 77 58 C78 72 76 86 72 96 C70 102 70 107 70 112 Z"/>
+    <path class="gl" d="M24 108 C38 103 62 103 77 108 L79 122 L22 122 Z"/>
+    <path class="ln" d="M38 116 L37 121 M52 115 L52 121 M65 116 L66 121"/>
+    <path class="ln" d="M29.5 38 Q33 39.5 36.5 37.5 M47 30 Q50.5 31.5 54 30 M61 33 Q64.5 34.5 67.5 34 M73.5 42 Q76 43.5 78.5 42.5"/>
+    <path class="ln" d="M45 59 C54 62 63 60 72 56 M31 71 C35 81 35 92 38 104"/>
     <g id="handStones"></g>
   </svg></div>
   <div id="sideBottom" class="side"></div>
@@ -224,9 +221,10 @@ function sideHtml(p){var s=state.scores[p],q=state.quans[p],stones=s-q*5,how;
   return '<span class="pts">'+s+'</span><span class="nm">'+whoName(p)+'</span>'+how}
 /* Place the hand over the cell being sown and draw the stones it holds in its palm. */
 var handShown=-2,handDrawn=-1;
-function drawHand(){var el=document.getElementById("hand"),pit,cell,page,r,pr,k,s,cols,g;
+var HS=[[55,79],[47,77],[63,77],[50,85],[60,86],[42,83],[68,83],[54,71],[45,68],[62,70],[38,77],[71,75],[55,92],[47,92],[63,92],[42,70],[68,67],[51,64]];
+function drawHand(){var el=document.getElementById("hand"),pit,cell,page,r,pr,k,s,g;
   if(!animating||curPit<0){if(handShown!==-1){el.style.display="none";handShown=-1}return}
-  if(handDrawn!==handCount){s="";cols=6;for(k=0;k<Math.min(handCount,18);k++)s+='<ellipse class="st" cx="'+(30+(k%cols)*9+(Math.floor(k/cols)%2)*4)+'" cy="'+(58+Math.floor(k/cols)*9)+'" rx="4.2" ry="3.4"/>';
+  if(handDrawn!==handCount){s="";for(k=0;k<Math.min(handCount,HS.length);k++)s+='<ellipse class="st" cx="'+HS[k][0]+'" cy="'+HS[k][1]+'" rx="'+(4.2+(k%3)*0.3)+'" ry="'+(3.4+(k%2)*0.3)+'" transform="rotate('+((k*37)%60-30)+' '+HS[k][0]+' '+HS[k][1]+')"/>';
     g=document.getElementById("handStones");g.innerHTML=s;handDrawn=handCount}
   if(handShown!==curPit){cell=document.getElementById("pit"+curPit);page=document.getElementById("page");r=cell.getBoundingClientRect();pr=page.getBoundingClientRect();
     el.style.left=Math.round(r.left-pr.left+r.width/2-el.offsetWidth*0.55)+"px";
