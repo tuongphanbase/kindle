@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Kindle Noi Dao</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .hs td { padding: 0; }
+  .hs .c { position: relative; }
+  .hs .isl { position: absolute; text-align: center; font-weight: bold; font-family: Arial, Helvetica, sans-serif;
+    background: #fff; color: #000; border: 3px solid #000; border-radius: 50%; -webkit-border-radius: 50%; }
+  .hs .isl.ok { background: #000; color: #fff; }
+  .hs .isl.over { border-style: dashed; text-decoration: underline; }
+  .hs .isl.pick { -webkit-box-shadow: 0 0 0 4px #fff, 0 0 0 8px #000; box-shadow: 0 0 0 4px #fff, 0 0 0 8px #000; }
+  .hs .gd { position: absolute; background: #000; width: 2px; height: 2px; }
+</style>
+</head>
+<body>
+<div class="top"><a href="index.html">&larr; Home</a><span class="title">N&#7889;i &#272;&#7843;o</span></div>
+<div class="controls" id="sizes"><button data-v="7">7&times;7</button><button data-v="9">9&times;9</button><button data-v="11">11&times;11</button></div>
+<div id="status" class="status"></div>
+<div id="board"></div>
+<div class="controls"><button id="undoBtn">Undo</button><button id="clearBtn">Clear</button><button id="newBtn">New Puzzle</button></div>
+<p class="help">Bridges. Join all the islands into one group with bridges. The number on each island says how many
+bridges end there. Bridges run straight across or down, never cross each other, and any two islands can have
+<b>one or two</b> bridges between them. Tap an island, then a second island in the same row or column: each pair of
+taps adds a bridge, and the third takes them away. An island turns black when it has the right number of bridges.</p>
+<script src="common.js"></script>
+<script>
+(function () {
+  var KEY = 'kg-bridges', DIRS = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+  var boardEl = KG.$('board'), statusEl = KG.$('status');
+  var saved = KG.load(KEY) || {};
+  var size = saved.size || '7', g = saved.g || null, hist = saved.hist || [], sel = -1, msg = '';
+
+  function key(a, b) { return a < b ? a + '-' + b : b + '-' + a; }
+  // Walk from island a in direction d; return the first island met, or -1.
+  function look(isl, at, n, a, d) {
+    var r = isl[a].r + d[0], c = isl[a].c + d[1];
+    while (r >= 0 && r < n && c >= 0 && c < n) {
+      var k = at[r * n + c];
+      if (k >= 0) return k;
+      r += d[0]; c += d[1];
+    }
+    return -1;
+  }
+  // Cells strictly between two islands, and whether the bridge is horizontal.
+  function between(isl, a, b) {
+    var A = isl[a], B = isl[b], out = [], i;
+    if (A.r === B.r) for (i = Math.min(A.c, B.c) + 1; i < Math.max(A.c, B.c); i++) out.push([A.r, i]);
+    else for (i = Math.min(A.r, B.r) + 1; i < Math.max(A.r, B.r); i++) out.push([i, A.c]);
+    return out;
+  }
+  // Occupancy map: 'h' or 'v' for cells crossed by bridges in br.
+  function occupancy(isl, br, n) {
+    var occ = {}, k;
+    for (k in br) {
+      if (!br.hasOwnProperty(k) || !br[k]) continue;
+      var p = k.split('-'), a = +p[0], b = +p[1], cells = between(isl, a, b), dir = isl[a].r === isl[b].r ? 'h' : 'v';
+      for (var i = 0; i < cells.length; i++) occ[cells[i][0] * n + cells[i][1]] = { d: dir, k: k, m: br[k] };
+    }
+    return occ;
+  }
+
+  function generate(n) {
+    var target = Math.round(n * n / 4.5), tries = 0;
+    while (true) {
+      tries++;
+      var at = [], isl = [], br = {}, i;
+      for (i = 0; i < n * n; i++) at.push(-1);
+      function add(r, c) { at[r * n + c] = isl.length; isl.push({ r: r, c: c }); return isl.length - 1; }
+      function freeSpot(r, c) {
+        if (r < 0 || r >= n || c < 0 || c >= n || at[r * n + c] >= 0) return false;
+        for (var k = 0; k < 4; k++) { var rr = r + DIRS[k][0], cc = c + DIRS[k][1]; if (rr >= 0 && rr < n && cc >= 0 && cc < n && at[rr * n + cc] >= 0) return false; }
+        return true;
+      }
+      add(Math.floor(Math.random() * n), Math.floor(Math.random() * n));
+      var fails = 0;
+      while (isl.length < target && fails < 400) {
+        var a = Math.floor(Math.random() * isl.length), d = DIRS[Math.floor(Math.random() * 4)];
+        var len = 2 + Math.floor(Math.random() * (n / 2)), r = isl[a].r, c = isl[a].c, ok = true, occ = occupancy(isl, br, n);
+        for (i = 1; i < len; i++) { var rr = r + d[0] * i, cc = c + d[1] * i; if (rr < 0 || rr >= n || cc < 0 || cc >= n || at[rr * n + cc] >= 0 || occ[rr * n + cc]) { ok = false; break; } }
+        var tr = r + d[0] * len, tc = c + d[1] * len;
+        if (!ok || !freeSpot(tr, tc) || occ[tr * n + tc]) { fails++; continue; }
+        var b = add(tr, tc);
+        br[key(a, b)] = Math.random() < 0.35 ? 2 : 1;
+      }
+      // A few extra bridges between islands that already see each other, for loops.
+      var occ2 = occupancy(isl, br, n);
+      for (i = 0; i < isl.length; i++) for (var k = 0; k < 2; k++) {
+        var j = look(isl, at, n, i, DIRS[k]);
+        if (j < 0 || br[key(i, j)] || Math.random() > 0.3) continue;
+        var cells = between(isl, i, j), clear = true;
+        for (var q = 0; q < cells.length; q++) if (occ2[cells[q][0] * n + cells[q][1]]) clear = false;
+        if (clear && cells.length) { br[key(i, j)] = 1; occ2 = occupancy(isl, br, n); }
+      }
+      if (isl.length < target - 2 && tries < 30) continue;
+      for (i = 0; i < isl.length; i++) isl[i].n = 0;
+      for (var kk in br) if (br.hasOwnProperty(kk)) { var p = kk.split('-'); isl[+p[0]].n += br[kk]; isl[+p[1]].n += br[kk]; }
+      return { n: n, isl: isl, at: at, br: {}, won: false };
+    }
+  }
+
+  function counts() {
+    var cnt = [], i;
+    for (i = 0; i < g.isl.length; i++) cnt.push(0);
+    for (var k in g.br) if (g.br.hasOwnProperty(k) && g.br[k]) { var p = k.split('-'); cnt[+p[0]] += g.br[k]; cnt[+p[1]] += g.br[k]; }
+    return cnt;
+  }
+  function connected() {
+    var seen = [true], stack = [0], adj = [], i;
+    for (i = 0; i < g.isl.length; i++) adj.push([]);
+    for (var k in g.br) if (g.br.hasOwnProperty(k) && g.br[k]) { var p = k.split('-'); adj[+p[0]].push(+p[1]); adj[+p[1]].push(+p[0]); }
+    var n = 1;
+    while (stack.length) { var a = stack.pop(); for (i = 0; i < adj[a].length; i++) if (!seen[adj[a][i]]) { seen[adj[a][i]] = true; n++; stack.push(adj[a][i]); } }
+    return n === g.isl.length;
+  }
+  function checkWin() {
+    var cnt = counts();
+    for (var i = 0; i < cnt.length; i++) if (cnt[i] !== g.isl[i].n) return false;
+    return connected();
+  }
+
+  function newPuzzle() { g = generate(+size); hist = []; sel = -1; msg = ''; }
+  if (!g || g.n !== +size) newPuzzle();
+
+  function tapIsland(i) {
+    msg = '';
+    if (sel < 0) { sel = i; return; }
+    if (sel === i) { sel = -1; return; }
+    var a = sel, b = i, A = g.isl[a], B = g.isl[b];
+    sel = -1;
+    if (A.r !== B.r && A.c !== B.c) { msg = 'pick two islands in the same row or column'; sel = i; return; }
+    var cells = between(g.isl, a, b);
+    for (var q = 0; q < cells.length; q++) if (g.at[cells[q][0] * g.n + cells[q][1]] >= 0) { msg = 'another island is in the way'; return; }
+    var k = key(a, b), cur = g.br[k] || 0, occ = occupancy(g.isl, g.br, g.n);
+    if (!cur) for (q = 0; q < cells.length; q++) { var o = occ[cells[q][0] * g.n + cells[q][1]]; if (o && o.k !== k) { msg = 'bridges cannot cross'; return; } }
+    hist.push(JSON.stringify(g.br)); if (hist.length > 200) hist.shift();
+    g.br[k] = (cur + 1) % 3;
+    if (!g.br[k]) delete g.br[k];
+    if (checkWin()) g.won = true;
+  }
+
+  function render() {
+    var n = g.n, cnt = counts(), occ = occupancy(g.isl, g.br, n), i;
+    var W = Math.min((window.innerWidth || 600) - 20, 760), H = (window.innerHeight || 800) - 260;
+    var S = Math.max(30, Math.floor(Math.min(W, H) / n)), half = Math.floor(S / 2), lw = S >= 50 ? 4 : 3, gapw = lw + 3;
+    var h = ['<table class="grid hs">'];
+    for (var r = 0; r < n; r++) {
+      h.push('<tr>');
+      for (var c = 0; c < n; c++) {
+        var id = r * n + c, isl = g.at[id], inner = '';
+        var o = occ[id];
+        if (o) {
+          var offs = o.m === 2 ? [-gapw, gapw - lw] : [-Math.floor(lw / 2)];
+          for (var q = 0; q < offs.length; q++) {
+            if (o.d === 'h') inner += '<div class="seg" style="left:0;top:' + (half + offs[q] + (o.m === 2 ? 0 : 0)) + 'px;width:' + S + 'px;height:' + lw + 'px"></div>';
+            else inner += '<div class="seg" style="top:0;left:' + (half + offs[q]) + 'px;height:' + S + 'px;width:' + lw + 'px"></div>';
+          }
+        }
+        if (isl >= 0) {
+          // Bridge stubs from the island edge to the cell edge.
+          for (var d = 0; d < 4; d++) {
+            var j = look(g.isl, g.at, n, isl, DIRS[d]);
+            if (j < 0) continue;
+            var m = g.br[key(isl, j)] || 0;
+            if (!m) continue;
+            var offs2 = m === 2 ? [-gapw, gapw - lw] : [-Math.floor(lw / 2)];
+            for (q = 0; q < offs2.length; q++) {
+              if (d === 0) inner += '<div class="seg" style="left:' + half + 'px;top:' + (half + offs2[q]) + 'px;width:' + (S - half) + 'px;height:' + lw + 'px"></div>';
+              if (d === 2) inner += '<div class="seg" style="left:0;top:' + (half + offs2[q]) + 'px;width:' + half + 'px;height:' + lw + 'px"></div>';
+              if (d === 1) inner += '<div class="seg" style="top:' + half + 'px;left:' + (half + offs2[q]) + 'px;height:' + (S - half) + 'px;width:' + lw + 'px"></div>';
+              if (d === 3) inner += '<div class="seg" style="top:0;left:' + (half + offs2[q]) + 'px;height:' + half + 'px;width:' + lw + 'px"></div>';
+            }
+          }
+          var dz = Math.round(S * 0.82), off = Math.round((S - dz) / 2), need = g.isl[isl].n;
+          var cls = 'isl' + (cnt[isl] === need ? ' ok' : (cnt[isl] > need ? ' over' : '')) + (isl === sel ? ' pick' : '');
+          inner += '<div class="' + cls + '" style="left:' + off + 'px;top:' + off + 'px;width:' + dz + 'px;height:' + dz + 'px;line-height:' + (dz - 6) + 'px;font-size:' + Math.round(S * 0.48) + 'px">' + need + '</div>';
+        } else if (!o) inner += '<div class="gd" style="left:' + (half - 1) + 'px;top:' + (half - 1) + 'px"></div>';
+        h.push('<td' + (isl >= 0 ? ' data-i="' + isl + '"' : '') + '><div class="c" style="width:' + S + 'px;height:' + S + 'px">' + inner + '</div></td>');
+      }
+      h.push('</tr>');
+    }
+    h.push('</table>');
+    boardEl.innerHTML = h.join('');
+    var done = 0; for (i = 0; i < cnt.length; i++) if (cnt[i] === g.isl[i].n) done++;
+    var st = g.won ? 'Solved! Every island is joined.' : done + ' of ' + g.isl.length + ' islands complete';
+    if (!g.won && done === g.isl.length) st = 'All numbers are right, but the islands are not all joined yet';
+    if (msg && !g.won) st += ' — ' + msg;
+    KG.text(statusEl, st);
+    KG.save(KEY, { size: size, g: g, hist: hist });
+  }
+
+  boardEl.onclick = function (e) {
+    if (g.won) return;
+    var v = KG.attrFromEvent(e, boardEl, 'data-i');
+    if (v === null) { sel = -1; render(); return; }
+    tapIsland(+v);
+    render();
+  };
+  KG.$('undoBtn').onclick = function () { if (!hist.length || g.won) return; g.br = JSON.parse(hist.pop()); sel = -1; msg = ''; render(); };
+  KG.$('clearBtn').onclick = function () { if (g.won) return; hist.push(JSON.stringify(g.br)); g.br = {}; sel = -1; render(); };
+  KG.$('newBtn').onclick = function () { newPuzzle(); render(); };
+  KG.buttonGroup('sizes', size, function (v) { size = v; newPuzzle(); render(); });
+  window.onresize = render;
+  render();
+})();
+</script>
+</body>
+</html>

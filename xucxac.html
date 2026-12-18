@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Kindle Xuc Xac</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .dice { text-align: center; margin: 6px 0; }
+  .die { display: inline-block; width: 62px; height: 62px; line-height: 56px; margin: 3px; border: 3px solid #000;
+    border-radius: 8px; -webkit-border-radius: 8px; font-size: 34px; font-weight: bold; text-align: center; background: #fff; vertical-align: top; }
+  .die.held { background: #000; color: #fff; }
+  .die.blank { border-style: dashed; }
+  .hold { display: block; font-size: 12px; line-height: 12px; margin-top: -10px; font-weight: bold; }
+  .sc { border-collapse: collapse; margin: 6px auto; font-size: 16px; }
+  .sc td, .sc th { border: 1px solid #000; padding: 6px 8px; text-align: center; }
+  .sc td.nm { text-align: left; }
+  .sc tr.pick td { cursor: pointer; }
+  .sc td.can { font-style: italic; text-decoration: underline; }
+  .sc tr.sum td { font-weight: bold; border-top: 3px solid #000; }
+  .sc th.me { background: #000; color: #fff; }
+</style>
+</head>
+<body>
+<div class="top"><a href="index.html">&larr; Home</a><span class="title">X&uacute;c X&#7855;c</span></div>
+<div class="controls" id="modes">
+  <button data-v="1">Solo</button><button data-v="ai">Vs Computer</button><button data-v="2">2 Players</button>
+</div>
+<div id="status" class="status"></div>
+<div id="dice" class="dice"></div>
+<div class="controls"><button id="rollBtn">Roll</button><button id="newBtn">New Game</button></div>
+<div id="sheet"></div>
+<p class="help">Five dice, 13 rounds. On your turn you may roll up to <b>three times</b>: tap a die to hold it (black)
+between rolls. Then tap a row of the score sheet to score the dice there; each row is used once. Underlined numbers
+show what you would score now. <b>Bonus</b>: 35 points if rows 1&ndash;6 add up to 63 or more. Three/Four of a kind and
+Chance score the total of all dice. Full house (3 + 2) scores 25, Small straight (4 in a row) 30, Large straight
+(5 in a row) 40 and Five of a kind 50.</p>
+<script src="common.js"></script>
+<script>
+(function () {
+  var KEY = 'kg-xucxac';
+  var CATS = ['Ones', 'Twos', 'Threes', 'Fours', 'Fives', 'Sixes', 'Three of a kind', 'Four of a kind',
+    'Full house', 'Small straight', 'Large straight', 'Chance', 'Five of a kind'];
+  var saved = KG.load(KEY) || {};
+  var mode = saved.mode || '1', g = saved.g || null, best = saved.best || 0, msg = '';
+
+  function players() { return mode === '1' ? 1 : 2; }
+  function names() { return mode === 'ai' ? ['You', 'Computer'] : (mode === '2' ? ['Player 1', 'Player 2'] : ['You']); }
+  function newGame() {
+    var sc = [];
+    for (var p = 0; p < players(); p++) { var row = []; for (var k = 0; k < 13; k++) row.push(null); sc.push(row); }
+    g = { sc: sc, p: 0, dice: [0, 0, 0, 0, 0], held: [false, false, false, false, false], rolls: 0, over: false };
+    msg = '';
+  }
+  if (!g || g.sc.length !== players()) newGame();
+
+  function score(k, d) {
+    var cnt = [0, 0, 0, 0, 0, 0, 0], sum = 0, i;
+    for (i = 0; i < 5; i++) { if (!d[i]) return 0; cnt[d[i]]++; sum += d[i]; }
+    var mx = 0, has2 = false, has3 = false;
+    for (i = 1; i <= 6; i++) { if (cnt[i] > mx) mx = cnt[i]; if (cnt[i] === 2) has2 = true; if (cnt[i] === 3) has3 = true; }
+    function run(n) { for (var s = 1; s + n - 1 <= 6; s++) { var ok = true; for (var j = s; j < s + n; j++) if (!cnt[j]) ok = false; if (ok) return true; } return false; }
+    if (k < 6) return cnt[k + 1] * (k + 1);
+    switch (k) {
+      case 6: return mx >= 3 ? sum : 0;
+      case 7: return mx >= 4 ? sum : 0;
+      case 8: return has3 && has2 ? 25 : 0;
+      case 9: return run(4) ? 30 : 0;
+      case 10: return run(5) ? 40 : 0;
+      case 11: return sum;
+      case 12: return mx === 5 ? 50 : 0;
+    }
+    return 0;
+  }
+  function upper(row) { var s = 0; for (var k = 0; k < 6; k++) s += row[k] || 0; return s; }
+  function total(row) {
+    var s = upper(row) >= 63 ? 35 : 0;
+    for (var k = 0; k < 13; k++) s += row[k] || 0;
+    return s;
+  }
+  function filled(row) { for (var k = 0; k < 13; k++) if (row[k] === null) return false; return true; }
+
+  function roll() {
+    if (g.over || g.rolls >= 3 || computerTurn()) return;
+    doRoll();
+    render();
+  }
+  function doRoll() {
+    for (var i = 0; i < 5; i++) if (!g.held[i] || !g.dice[i]) g.dice[i] = 1 + Math.floor(Math.random() * 6);
+    g.rolls++;
+  }
+  function take(k) {
+    var row = g.sc[g.p];
+    if (g.over || !g.rolls || row[k] !== null) return;
+    row[k] = score(k, g.dice);
+    msg = names()[g.p] + ' scored ' + row[k] + ' for ' + CATS[k] + '.';
+    g.dice = [0, 0, 0, 0, 0]; g.held = [false, false, false, false, false]; g.rolls = 0;
+    var done = true;
+    for (var p = 0; p < g.sc.length; p++) if (!filled(g.sc[p])) done = false;
+    if (done) finish(); else g.p = (g.p + 1) % g.sc.length;
+  }
+  function finish() {
+    g.over = true;
+    var t = [], i;
+    for (i = 0; i < g.sc.length; i++) t.push(total(g.sc[i]));
+    if (g.sc.length === 1) {
+      msg = 'Game over: ' + t[0] + ' points.' + (t[0] > best ? ' New best!' : ' Best: ' + best + '.');
+      if (t[0] > best) best = t[0];
+    } else if (t[0] === t[1]) msg = 'Game over: a draw, ' + t[0] + ' each.';
+    else { var w = t[0] > t[1] ? 0 : 1; msg = 'Game over: ' + names()[w] + ' win' + (w === 0 && mode === 'ai' ? '' : 's') + ', ' + t[w] + ' to ' + t[1 - w] + '.'; }
+  }
+
+  /* ---- Computer player: holds the dice that give the best expected score, sampled. ---- */
+  function computerTurn() { return mode === 'ai' && g.p === 1 && !g.over; }
+  function catValue(row, k, d) {
+    var v = score(k, d);
+    if (k < 6) { v += v >= 3 * (k + 1) ? 6 : -4; } // aim for the upper bonus
+    if (k === 11) v -= 8; // keep Chance for a bad turn
+    if (k === 12 && v === 0) v -= 6;
+    return v;
+  }
+  function bestCat(row, d) {
+    var bk = -1, bv = -1e9;
+    for (var k = 0; k < 13; k++) { if (row[k] !== null) continue; var v = catValue(row, k, d); if (v > bv) { bv = v; bk = k; } }
+    return { k: bk, v: bv };
+  }
+  function chooseHold(row) {
+    var bestMask = 31, bestEv = -1e9, d = g.dice, trial = [0, 0, 0, 0, 0];
+    for (var mask = 0; mask < 32; mask++) {
+      var sum = 0, N = 40;
+      for (var t = 0; t < N; t++) {
+        for (var i = 0; i < 5; i++) trial[i] = (mask & (1 << i)) ? d[i] : 1 + Math.floor(Math.random() * 6);
+        sum += bestCat(row, trial).v;
+      }
+      if (sum / N > bestEv) { bestEv = sum / N; bestMask = mask; }
+    }
+    var keepAll = bestCat(row, d).v;
+    if (keepAll >= bestEv) return 31;
+    return bestMask;
+  }
+  function computerStep() {
+    if (!computerTurn()) return;
+    var row = g.sc[1];
+    if (!g.rolls) { g.held = [false, false, false, false, false]; doRoll(); }
+    else if (g.rolls < 3) {
+      var m = chooseHold(row);
+      if (m === 31) { take(bestCat(row, g.dice).k); render(); return; }
+      for (var i = 0; i < 5; i++) g.held[i] = !!(m & (1 << i));
+      doRoll();
+    } else { take(bestCat(row, g.dice).k); render(); return; }
+    render();
+  }
+
+  function render() {
+    var dh = [], i, k, p, nm = names();
+    for (i = 0; i < 5; i++) {
+      var v = g.dice[i];
+      dh.push('<span class="die' + (g.held[i] ? ' held' : '') + (v ? '' : ' blank') + '" data-d="' + i + '">' + (v || '&nbsp;') +
+        (g.held[i] ? '<span class="hold">HOLD</span>' : '') + '</span>');
+    }
+    KG.$('dice').innerHTML = dh.join('');
+    var h = ['<table class="sc"><tr><th></th>'];
+    for (p = 0; p < g.sc.length; p++) h.push('<th' + (p === g.p && !g.over ? ' class="me"' : '') + '>' + nm[p] + '</th>');
+    h.push('</tr>');
+    function line(label, cells, cls, k) {
+      h.push('<tr' + (cls ? ' class="' + cls + '"' : '') + (k !== undefined ? ' data-k="' + k + '"' : '') + '><td class="nm">' + label + '</td>' + cells.join('') + '</tr>');
+    }
+    for (k = 0; k < 13; k++) {
+      var cells = [], canPick = false;
+      for (p = 0; p < g.sc.length; p++) {
+        var val = g.sc[p][k];
+        if (val !== null) cells.push('<td>' + val + '</td>');
+        else if (p === g.p && g.rolls && !g.over && !computerTurn()) { cells.push('<td class="can">' + score(k, g.dice) + '</td>'); canPick = true; }
+        else cells.push('<td></td>');
+      }
+      line(CATS[k], cells, canPick ? 'pick' : '', canPick ? k : undefined);
+      if (k === 5) {
+        var bc = [];
+        for (p = 0; p < g.sc.length; p++) bc.push('<td>' + (upper(g.sc[p]) >= 63 ? 35 : upper(g.sc[p]) + '/63') + '</td>');
+        line('Bonus', bc, '');
+      }
+    }
+    var tc = [];
+    for (p = 0; p < g.sc.length; p++) tc.push('<td>' + total(g.sc[p]) + '</td>');
+    line('Total', tc, 'sum');
+    h.push('</table>');
+    KG.$('sheet').innerHTML = h.join('');
+    var st;
+    if (g.over) st = msg;
+    else if (computerTurn()) st = 'Computer is playing… (roll ' + g.rolls + ' of 3)';
+    else {
+      st = (g.sc.length > 1 ? nm[g.p] + ': ' : '') + (g.rolls ? 'Roll ' + g.rolls + ' of 3. Hold dice or pick a row.' : 'Tap Roll.');
+      if (msg) st = msg + ' ' + st;
+    }
+    KG.text(KG.$('status'), st);
+    KG.$('rollBtn').disabled = g.over || g.rolls >= 3 || computerTurn();
+    KG.save(KEY, { mode: mode, g: g, best: best });
+    if (computerTurn()) setTimeout(computerStep, 700);
+  }
+
+  KG.$('dice').onclick = function (e) {
+    var v = KG.attrFromEvent(e, KG.$('dice'), 'data-d');
+    if (v === null || !g.rolls || g.rolls >= 3 || g.over || computerTurn()) return;
+    g.held[+v] = !g.held[+v];
+    render();
+  };
+  KG.$('sheet').onclick = function (e) {
+    var v = KG.attrFromEvent(e, KG.$('sheet'), 'data-k');
+    if (v === null || computerTurn()) return;
+    take(+v);
+    render();
+  };
+  KG.$('rollBtn').onclick = roll;
+  KG.$('newBtn').onclick = function () {
+    if (!g.over && (g.rolls || g.sc[0][0] !== null || filledAny()) && !window.confirm('Start a new game?')) return;
+    newGame(); render();
+  };
+  function filledAny() { for (var k = 0; k < 13; k++) if (g.sc[0][k] !== null) return true; return false; }
+  KG.buttonGroup('modes', mode, function (v) {
+    if (v === mode) return;
+    if (filledAny() && !g.over && !window.confirm('Start a new game?')) return false;
+    mode = v; newGame(); render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>

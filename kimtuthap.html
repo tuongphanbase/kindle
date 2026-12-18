@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Kindle Kim Tu Thap</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  #table { position: relative; margin: 0 auto; }
+  .pile { position: absolute; border: 2px dashed #000; border-radius: 6px; -webkit-border-radius: 6px; text-align: center; color: #000; }
+  .card { position: absolute; border: 2px solid #000; border-radius: 6px; -webkit-border-radius: 6px; background: #fff; font-family: Georgia, serif; overflow: hidden; }
+  .card.red { background: #bbb; }
+  .card.back { background: #000; }
+  .card.back .pat { position: absolute; left: 4px; top: 4px; right: 4px; bottom: 4px; border: 1px solid #fff; border-radius: 3px; -webkit-border-radius: 3px; }
+  .card.sel { background: #000; color: #fff; }
+  .card.cov { border-style: dotted; }
+  .card .lbl { position: absolute; left: 3px; top: 1px; font-weight: bold; white-space: nowrap; }
+  .card .big { position: absolute; left: 0; right: 0; text-align: center; }
+</style>
+</head>
+<body>
+<div class="top"><a href="index.html">&larr; Home</a><span class="title">Kim T&#7921; Th&aacute;p</span></div>
+<div id="status" class="status"></div>
+<div id="table"></div>
+<div class="controls"><button id="undoBtn">Undo</button><button id="newBtn">New Deal</button></div>
+<p class="help">Pyramid solitaire. Remove the whole pyramid by taking away <b>pairs that add up to 13</b>: tap one card,
+then the other. A is 1, J is 11, Q is 12, and a <b>K</b> (13) goes on its own with one tap. You can only use a pyramid
+card when no card covers it (covered cards have dotted edges), plus the top card of the pile beside the deck. Tap the
+deck to turn over the next card. When the deck runs out you can turn the pile over and go through it two more times.
+Red cards are grey with hollow suits.</p>
+<script src="common.js"></script>
+<script>
+(function () {
+  var KEY = 'kg-pyramid', RANKS = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+  var SUITS = ['&#9824;', '&#9825;', '&#9826;', '&#9827;'], PASSES = 2;
+  var tableEl = KG.$('table'), statusEl = KG.$('status');
+  var saved = KG.load(KEY) || {};
+  var g = saved.g || null, hist = saved.hist || [], wins = saved.wins || 0, sel = null, msg = '';
+
+  function rank(c) { return c % 13 + 1; }
+  function suit(c) { return Math.floor(c / 13); }
+  function red(c) { return suit(c) === 1 || suit(c) === 2; }
+  function idx(r, j) { return r * (r + 1) / 2 + j; }
+  function rowOf(i) { var r = 0; while (idx(r + 1, 0) <= i) r++; return r; }
+
+  function deal() {
+    var deck = [], i;
+    for (i = 0; i < 52; i++) deck.push(i);
+    KG.shuffle(deck);
+    g = { pyr: deck.slice(0, 28), stock: deck.slice(28), waste: [], passes: 0, moves: 0, won: false };
+    hist = []; sel = null; msg = '';
+  }
+  if (!g) deal();
+
+  function free(i) {
+    if (g.pyr[i] < 0) return false;
+    var r = rowOf(i), j = i - idx(r, 0);
+    if (r === 6) return true;
+    return g.pyr[idx(r + 1, j)] < 0 && g.pyr[idx(r + 1, j + 1)] < 0;
+  }
+  function cardAt(s) { return s.from === 'p' ? g.pyr[s.i] : g.waste[g.waste.length - 1]; }
+  function remove(s) { if (s.from === 'p') g.pyr[s.i] = -1; else g.waste.pop(); }
+  function snapshot() { hist.push(JSON.stringify(g)); if (hist.length > 100) hist.shift(); }
+  function cleared() { for (var i = 0; i < 28; i++) if (g.pyr[i] >= 0) return false; return true; }
+
+  // Any pair or King left to take, counting the top of the pile?
+  function anyMove() {
+    var av = [], i, j;
+    for (i = 0; i < 28; i++) if (free(i)) av.push(g.pyr[i]);
+    if (g.waste.length) av.push(g.waste[g.waste.length - 1]);
+    for (i = 0; i < av.length; i++) {
+      if (rank(av[i]) === 13) return true;
+      for (j = i + 1; j < av.length; j++) if (rank(av[i]) + rank(av[j]) === 13) return true;
+    }
+    return false;
+  }
+
+  function after() {
+    g.moves++;
+    if (cleared()) { g.won = true; wins++; }
+  }
+  function tapCard(s) {
+    var c = cardAt(s);
+    if (c === undefined || c < 0) return;
+    msg = '';
+    if (rank(c) === 13) { snapshot(); remove(s); sel = null; after(); return; }
+    if (sel && !(sel.from === s.from && sel.i === s.i)) {
+      var o = cardAt(sel);
+      if (rank(o) + rank(c) === 13) {
+        snapshot();
+        // Remove the pyramid card first so the pile index stays right.
+        if (s.from === 'p') { remove(s); remove(sel); } else { remove(sel); remove(s); }
+        sel = null; after(); return;
+      }
+      msg = RANKS[rank(o)] + ' + ' + RANKS[rank(c)] + ' is ' + (rank(o) + rank(c)) + ', not 13';
+    }
+    sel = (sel && sel.from === s.from && sel.i === s.i) ? null : s;
+  }
+  function tapStock() {
+    sel = null; msg = '';
+    if (g.stock.length) { snapshot(); g.waste.push(g.stock.pop()); g.moves++; return; }
+    if (g.waste.length && g.passes < PASSES) {
+      snapshot(); g.stock = g.waste.reverse(); g.waste = []; g.passes++; g.moves++;
+      msg = 'turned the pile over (' + (PASSES - g.passes) + ' left)';
+    }
+  }
+
+  tableEl.onclick = function (e) {
+    if (g.won) return;
+    var v = KG.attrFromEvent(e, tableEl, 'data-t');
+    if (v === null) return;
+    if (v === 'stock') tapStock();
+    else if (v === 'waste') { if (g.waste.length) tapCard({ from: 'w', i: -1 }); }
+    else { var i = parseInt(v, 10); if (free(i)) tapCard({ from: 'p', i: i }); else { sel = null; msg = 'that card is covered'; } }
+    render();
+  };
+  KG.$('undoBtn').onclick = function () {
+    if (!hist.length) return;
+    var wasWon = g.won;
+    g = JSON.parse(hist.pop()); sel = null; msg = '';
+    if (wasWon && wins > 0) wins--;
+    render();
+  };
+  KG.$('newBtn').onclick = function () {
+    if (!g.won && g.moves && !window.confirm('Deal a new game?')) return;
+    deal(); render();
+  };
+
+  function render() {
+    var st;
+    if (g.won) st = 'You cleared the pyramid in ' + g.moves + ' moves! (' + wins + ' won so far)';
+    else {
+      var left = 0; for (var i = 0; i < 28; i++) if (g.pyr[i] >= 0) left++;
+      st = 'Pyramid: ' + left + ' cards left · Deck: ' + g.stock.length + ' · Turns left: ' + (PASSES - g.passes);
+      if (!g.stock.length && (g.passes >= PASSES || !g.waste.length) && !anyMove()) st += ' — no moves left, try Undo or New Deal';
+      else if (msg) st += ' — ' + msg;
+    }
+    KG.text(statusEl, st);
+    var W = Math.min((window.innerWidth || 600) - 20, 700), gap = 5;
+    var CW = Math.floor((W - 6 * gap) / 7), CH = Math.round(CW * 1.4), fs = Math.max(14, Math.round(CW * 0.3));
+    var step = CW + gap, dy = Math.round(CH * 0.5), h = [], r, j;
+    function card(c, x, y, t, isSel, cov) {
+      var base = 'left:' + x + 'px;top:' + y + 'px;width:' + CW + 'px;height:' + CH + 'px';
+      return '<div class="card' + (red(c) ? ' red' : '') + (isSel ? ' sel' : '') + (cov ? ' cov' : '') + '" data-t="' + t + '" style="' + base + '">' +
+        '<div class="lbl" style="font-size:' + fs + 'px;line-height:' + (fs + 2) + 'px">' + RANKS[rank(c)] + SUITS[suit(c)] + '</div>' +
+        '<div class="big" style="top:' + Math.round(CH * 0.42) + 'px;font-size:' + Math.round(CW * 0.48) + 'px">' + SUITS[suit(c)] + '</div></div>';
+    }
+    for (r = 0; r < 7; r++) {
+      for (j = 0; j <= r; j++) {
+        var i2 = idx(r, j), c = g.pyr[i2];
+        if (c < 0) continue;
+        h.push(card(c, Math.round((6 - r) * step / 2) + j * step, r * dy, i2, sel && sel.from === 'p' && sel.i === i2, !free(i2)));
+      }
+    }
+    var y2 = 6 * dy + CH + 16, xs = Math.round(W / 2) - step;
+    if (g.stock.length) h.push('<div class="card back" data-t="stock" style="left:' + xs + 'px;top:' + y2 + 'px;width:' + CW + 'px;height:' + CH + 'px"><div class="pat"></div></div>');
+    else h.push('<div class="pile" data-t="stock" style="left:' + xs + 'px;top:' + y2 + 'px;width:' + CW + 'px;height:' + CH + 'px;line-height:' + CH + 'px;font-size:' + fs + 'px">' + (g.passes < PASSES && g.waste.length ? '&#8635;' : '') + '</div>');
+    if (g.waste.length) h.push(card(g.waste[g.waste.length - 1], xs + step, y2, 'waste', sel && sel.from === 'w', false));
+    else h.push('<div class="pile" data-t="waste" style="left:' + (xs + step) + 'px;top:' + y2 + 'px;width:' + CW + 'px;height:' + CH + 'px"></div>');
+    tableEl.style.width = W + 'px';
+    tableEl.style.height = (y2 + CH) + 'px';
+    tableEl.innerHTML = h.join('');
+    KG.save(KEY, { g: g, hist: hist, wins: wins });
+  }
+  window.onresize = render;
+  render();
+})();
+</script>
+</body>
+</html>

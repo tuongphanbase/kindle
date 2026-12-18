@@ -6,39 +6,39 @@
 <title>Kindle Home</title>
 <style>
 * { -webkit-box-sizing: border-box; box-sizing: border-box; }
-html, body { margin: 0; padding: 0; background: #fff; color: #111; font-family: Georgia, "Times New Roman", serif; }
+html, body { margin: 0; padding: 0; background: #fff; color: #000; font-family: Georgia, "Times New Roman", serif; }
 .page { width: 100%; max-width: 760px; margin: 0 auto; padding: 12px 10px 24px; }
 h1 { margin: 4px 0 2px; text-align: center; font-size: 31px; font-weight: normal; letter-spacing: 2px; }
-.subtitle { text-align: center; margin: 0 0 14px; font-size: 14px; color: #555; }
-.section-title { margin: 16px 0 8px; padding-bottom: 4px; border-bottom: 2px solid #111; font-size: 18px; font-weight: bold; letter-spacing: 1px; }
+.subtitle { text-align: center; margin: 0 0 14px; font-size: 16px; color: #000; }
+.section-title { margin: 16px 0 8px; padding-bottom: 4px; border-bottom: 2px solid #000; font-size: 18px; font-weight: bold; letter-spacing: 1px; }
 /* Two-column cards with inline-block (works in old Kindle browsers without CSS grid). */
 .grid { font-size: 0; }
 .card {
   display: inline-block; vertical-align: top; width: 49%; margin: 0 2% 9px 0;
-  min-height: 74px; padding: 10px 8px; border: 2px solid #222; border-radius: 7px; -webkit-border-radius: 7px;
-  background: #fff; color: #111; text-decoration: none; text-align: center; -webkit-tap-highlight-color: transparent;
+  min-height: 74px; padding: 10px 8px; border: 2px solid #000; border-radius: 7px; -webkit-border-radius: 7px;
+  background: #fff; color: #000; text-decoration: none; text-align: center; -webkit-tap-highlight-color: rgba(0,0,0,0);
 }
 .grid .card:nth-child(2n) { margin-right: 0; }
-.card:active, .card:focus { background: #111; color: #fff; outline: none; }
+.card:active, .card:focus { background: #000; color: #fff; outline: none; }
 .name { display: block; font-size: 21px; line-height: 1.2; font-weight: bold; }
-.desc { display: block; margin-top: 5px; font-size: 13px; line-height: 1.2; color: #555; }
+.desc { display: block; margin-top: 5px; font-size: 15px; line-height: 1.25; color: #000; }
 .card:active .desc, .card:focus .desc { color: #fff; }
 .small-grid .card { min-height: 60px; }
 .small-grid .name { font-size: 18px; }
-.footer { margin-top: 19px; padding-top: 10px; border-top: 1px solid #aaa; text-align: center; color: #555; font-size: 12px; line-height: 1.5; }
+.footer { margin-top: 19px; padding-top: 10px; border-top: 2px solid #000; text-align: center; color: #000; font-size: 15px; line-height: 1.5; }
 @media (max-width: 480px) {
   .page { padding: 8px 6px 18px; }
   h1 { font-size: 27px; }
   .card { min-height: 66px; padding: 9px 5px; margin-bottom: 6px; }
   .name { font-size: 18px; }
-  .desc { font-size: 12px; }
+  .desc { font-size: 14px; }
 }
 </style>
 </head>
 <body>
 <div class="page">
 <h1>KINDLE HOME</h1>
-<div class="subtitle">46 games &amp; puzzles for a simple Kindle browser</div>
+<div class="subtitle">54 games &amp; puzzles for a simple Kindle browser</div>
 
 <div class="section-title">TR&Ograve; CH&#416;I VI&#7878;T NAM</div>
 <div class="grid">
@@ -52,6 +52,10 @@ h1 { margin: 4px 0 2px; text-align: center; font-size: 31px; font-weight: normal
 <a class="card" href="baucua.html"><span class="name">B&#7847;u Cua</span><span class="desc">Dice betting game</span></a>
 <a class="card" href="loto.html"><span class="name">L&ocirc; T&ocirc;</span><span class="desc">Vietnamese bingo</span></a>
 <a class="card" href="cangua.html"><span class="name">C&#7901; C&aacute; Ng&#7921;a</span><span class="desc">Ludo</span></a>
+<a class="card" href="tamcuc.html"><span class="name">Tam C&uacute;c</span><span class="desc">Northern card game vs 3</span></a>
+<a class="card" href="bacay.html"><span class="name">Ba C&acirc;y</span><span class="desc">Three-card game vs dealer</span></a>
+<a class="card" href="maubinh.html"><span class="name">M&#7853;u Binh</span><span class="desc">Arrange 13 cards in 3 hands</span></a>
+<a class="card" href="xocdia.html"><span class="name">X&oacute;c &#272;&#297;a</span><span class="desc">Four-coin betting game</span></a>
 <a class="card" href="khoanhso.html"><span class="name">Khoanh S&#7889;</span><span class="desc">Find numbers in order</span></a>
 </div>
 
@@ -67,6 +71,8 @@ h1 { margin: 4px 0 2px; text-align: center; font-size: 31px; font-weight: normal
 <a class="card" href="uttt.html"><span class="name">Ultimate X-O</span><span class="desc">Tic-tac-toe &times; 9</span></a>
 <a class="card" href="haichien.html"><span class="name">H&#7843;i Chi&#7871;n</span><span class="desc">Battleship</span></a>
 <a class="card" href="noio.html"><span class="name">N&#7889;i &Ocirc;</span><span class="desc">Dots &amp; Boxes</span></a>
+<a class="card" href="dotpha.html"><span class="name">&#272;&#7897;t Ph&aacute;</span><span class="desc">Breakthrough</span></a>
+<a class="card" href="xucxac.html"><span class="name">X&uacute;c X&#7855;c</span><span class="desc">Five-dice scoring game</span></a>
 </div>
 
 <div class="section-title">B&Agrave;I &amp; CARDS</div>
@@ -74,6 +80,7 @@ h1 { margin: 4px 0 2px; text-align: center; font-size: 31px; font-weight: normal
 <a class="card" href="solitaire.html"><span class="name">X&#7871;p B&agrave;i</span><span class="desc">Solitaire</span></a>
 <a class="card" href="freecell.html"><span class="name">FreeCell</span><span class="desc">All cards face up</span></a>
 <a class="card" href="lathinh.html"><span class="name">L&#7853;t H&igrave;nh</span><span class="desc">Memory pairs</span></a>
+<a class="card" href="kimtuthap.html"><span class="name">Kim T&#7921; Th&aacute;p</span><span class="desc">Pyramid solitaire</span></a>
 </div>
 
 <div class="section-title">&#272;&#7888; &amp; PUZZLES</div>
@@ -87,6 +94,7 @@ h1 { margin: 4px 0 2px; text-align: center; font-size: 31px; font-weight: normal
 <a class="card" href="nonogram.html"><span class="name">Nonogram</span><span class="desc">Picture logic puzzle</span></a>
 <a class="card" href="starbattle.html"><span class="name">Star Battle</span><span class="desc">Place the stars</span></a>
 <a class="card" href="akari.html"><span class="name">Akari</span><span class="desc">Light up</span></a>
+<a class="card" href="noidao.html"><span class="name">N&#7889;i &#272;&#7843;o</span><span class="desc">Bridges between islands</span></a>
 <a class="card" href="minesweeper.html"><span class="name">D&ograve; M&igrave;n</span><span class="desc">Minesweeper</span></a>
 <a class="card" href="noihinh.html"><span class="name">N&#7889;i H&igrave;nh</span><span class="desc">Onet-style matching</span></a>
 <a class="card" href="dayhop.html"><span class="name">&#272;&#7849;y H&#7897;p</span><span class="desc">Sokoban</span></a>

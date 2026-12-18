@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Kindle Dot Pha</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="top"><a href="index.html">&larr; Home</a><span class="title">&#272;&#7897;t Ph&aacute;</span></div>
+<div class="controls" id="modes">
+  <button data-v="ai1">Vs Computer (Black)</button><button data-v="ai2">Vs Computer (White)</button><button data-v="2p">2 Player</button>
+</div>
+<div class="controls" id="levels">
+  Level: <button data-v="1">Easy</button><button data-v="2">Medium</button><button data-v="3">Hard</button>
+</div>
+<div id="status" class="status"></div>
+<div id="board"></div>
+<div class="controls">
+  <button id="newBtn">New Game</button><button id="undoBtn">Undo</button><button id="flipBtn">Flip Board</button>
+</div>
+<div id="log" class="log"></div>
+<p class="help">&#272;&#7897;t Ph&aacute; (Breakthrough). Each side has 16 pawns on its two back rows. Black moves first.
+A pawn moves <b>one square forward</b>, straight or diagonally, onto an empty square. It captures only
+<b>diagonally forward</b>, by moving onto an enemy pawn. Get one pawn to the far row to win (or capture every enemy
+pawn). Tap a pawn, then tap a dotted square.</p>
+<script src="common.js"></script>
+<script>
+(function () {
+  function sqName(i) { return 'abcdefgh'.charAt(i % 8) + (8 - Math.floor(i / 8)); }
+  function fwd(t) { return t === 'b' ? -1 : 1; }
+  function goal(t) { return t === 'b' ? 0 : 7; }
+  function other(t) { return t === 'b' ? 'w' : 'b'; }
+  function newState() {
+    var b = [];
+    for (var i = 0; i < 64; i++) { var r = Math.floor(i / 8); b.push(r < 2 ? 'w' : (r > 5 ? 'b' : '')); }
+    return { b: b, t: 'b' };
+  }
+  function make(s, m) {
+    var b = s.b.slice();
+    b[m.t] = b[m.f]; b[m.f] = '';
+    return { b: b, t: other(s.t) };
+  }
+  // The side that just moved has won if it reached its goal row or took the last enemy pawn.
+  function winner(s) {
+    var prev = other(s.t), i, any = false;
+    for (i = 0; i < 8; i++) if (s.b[goal(prev) * 8 + i] === prev) return prev;
+    for (i = 0; i < 64; i++) if (s.b[i] === s.t) { any = true; break; }
+    return any ? null : prev;
+  }
+  function legal(s) {
+    var out = [];
+    if (winner(s)) return out;
+    var b = s.b, t = s.t, d = fwd(t);
+    for (var i = 0; i < 64; i++) {
+      if (b[i] !== t) continue;
+      var r = Math.floor(i / 8), c = i % 8, rr = r + d;
+      if (rr < 0 || rr > 7) continue;
+      for (var dc = -1; dc <= 1; dc++) {
+        var cc = c + dc;
+        if (cc < 0 || cc > 7) continue;
+        var j = rr * 8 + cc, q = b[j];
+        if (q === '' || (dc !== 0 && q === other(t))) out.push({ f: i, t: j, x: q !== '' });
+      }
+    }
+    for (var k = 0; k < out.length; k++) out[k].ns = make(s, out[k]);
+    return out;
+  }
+  function count(b, t) { var n = 0; for (var i = 0; i < 64; i++) if (b[i] === t) n++; return n; }
+
+  var R = {
+    key: 'kg-dotpha',
+    sides: ['b', 'w'],
+    defaultOpt: '',
+    cols: 8,
+    rows: 8,
+    newState: newState,
+    legal: legal,
+    make: make,
+    evaluate: function (s) {
+      var v = 0, b = s.b;
+      for (var i = 0; i < 64; i++) {
+        var p = b[i];
+        if (p === '') continue;
+        var r = Math.floor(i / 8), c = i % 8, adv = p === 'b' ? 7 - r : r;
+        var val = 100 + adv * adv * 4 + (c > 0 && c < 7 ? 3 : 0);
+        // A pawn with a friend diagonally behind it is protected.
+        var br = r - fwd(p);
+        if (br >= 0 && br < 8 && ((c > 0 && b[br * 8 + c - 1] === p) || (c < 7 && b[br * 8 + c + 1] === p))) val += 8;
+        if (adv === 6) val += 60;
+        v += p === s.t ? val : -val;
+      }
+      return v;
+    },
+    terminal: function (s, ms, ply) {
+      var w = winner(s);
+      if (w) return w === s.t ? KG.MATE - ply : -KG.MATE + ply;
+      if (!ms.length) return -KG.MATE + ply;
+      return null;
+    },
+    best: function (R, s, level) {
+      return KG.bestNegamax(R, s, level === '1' ? 1 : (level === '2' ? 2 : 3), level === '1' ? 50 : 0);
+    },
+    sideName: function (t) { return t === 'b' ? 'Black' : 'White'; },
+    extraStatus: function (s) { return ' · Black ' + count(s.b, 'b') + ', White ' + count(s.b, 'w'); },
+    notate: function (s, m) { return sqName(m.f) + (m.x ? 'x' : '-') + sqName(m.t); },
+    result: function (s, ms) {
+      var w = winner(s);
+      if (w) return (w === 'b' ? 'Black' : 'White') + ' wins!';
+      if (!ms.length) return (s.t === 'b' ? 'White' : 'Black') + ' wins!';
+      return null;
+    },
+    render: function (el, S, v) {
+      var h = ['<table class="grid chess">'], vr, vc, i;
+      var dsz = Math.round(S * 0.7), off = Math.round((S - dsz) / 2);
+      for (vr = 0; vr < 8; vr++) {
+        h.push('<tr>');
+        for (vc = 0; vc < 8; vc++) {
+          i = v.flip ? (7 - vr) * 8 + (7 - vc) : vr * 8 + vc;
+          var r = Math.floor(i / 8), c = i % 8, p = v.s.b[i];
+          h.push('<td class="' + ((r + c) % 2 ? 'dk' : 'lt') + '" data-sq="' + i + '"><div class="c" style="width:' + S + 'px;height:' + S + 'px">');
+          if (v.last && (i === v.last.f || i === v.last.t)) h.push('<div class="last"></div>');
+          if (p !== '') h.push('<div class="disc ' + (p === 'w' ? 'dw' : 'db') + '" style="left:' + off + 'px;top:' + off + 'px;width:' + dsz + 'px;height:' + dsz + 'px"></div>');
+          if (i === v.sel) h.push('<div class="sel"></div>');
+          if (v.targets[i]) {
+            var d = Math.round(S * 0.28);
+            h.push('<div class="dot" style="left:' + Math.round((S - d) / 2) + 'px;top:' + Math.round((S - d) / 2) + 'px;width:' + d + 'px;height:' + d + 'px"></div>');
+          }
+          h.push('</div></td>');
+        }
+        h.push('</tr>');
+      }
+      h.push('</table>');
+      el.innerHTML = h.join('');
+    }
+  };
+  KG.Game(R);
+})();
+</script>
+</body>
+</html>

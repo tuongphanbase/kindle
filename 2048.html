@@ -101,11 +101,11 @@ Your game is saved automatically.</p>
     for (var i = 0; i < 16; i++) {
       var v = g.cells[i];
       var lvl = v ? Math.round(Math.log(v) / Math.LN2) : 0;
-      var bg = !v ? '#999' : (lvl <= 2 ? '#fff' : (lvl <= 4 ? '#ddd' : (lvl <= 6 ? '#bbb' : (lvl <= 8 ? '#555' : '#222'))));
+      var bg = !v ? '#fff' : (lvl <= 3 ? '#fff' : (lvl <= 7 ? '#bbb' : '#000'));
       var digits = String(v).length;
       var fs = Math.floor(cell * (digits <= 2 ? 0.5 : digits === 3 ? 0.4 : 0.3));
       if (i % 4 === 0) h.push('<tr>');
-      h.push('<td style="width:' + cell + 'px;height:' + cell + 'px;background:' + bg + ';color:' + (lvl <= 6 ? '#000' : '#fff') +
+      h.push('<td style="width:' + cell + 'px;height:' + cell + 'px;background:' + bg + ';color:' + (lvl <= 7 ? '#000' : '#fff') +
         ';font-size:' + fs + 'px">' + (v ? v : '') + '</td>');
       if (i % 4 === 3) h.push('</tr>');
     }

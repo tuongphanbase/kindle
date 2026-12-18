@@ -104,7 +104,7 @@ PZ.cages = function (n, maxSize, allowed) {
 /* Thick borders where the neighbouring cell is in a different cage (or the edge). */
 PZ.cageBorders = function (n, owner, i) {
   var r = Math.floor(i / n), c = i % n, o = owner[i];
-  function side(rr, cc) { return rr < 0 || rr >= n || cc < 0 || cc >= n || owner[rr * n + cc] !== o ? '3px solid #000' : '1px solid #bbb'; }
+  function side(rr, cc) { return rr < 0 || rr >= n || cc < 0 || cc >= n || owner[rr * n + cc] !== o ? '3px solid #000' : '1px solid #000'; }
   return 'border-top:' + side(r - 1, c) + ';border-bottom:' + side(r + 1, c) + ';border-left:' + side(r, c - 1) + ';border-right:' + side(r, c + 1);
 };
 
@@ -146,7 +146,7 @@ PZ.game = function (P) {
       for (var c = 0; c < n; c++) {
         i = r * n + c;
         var v = cells[i], cls = pz.giv[i] ? 'pg' : 'pu';
-        var bg = i === sel ? 'background:#000;color:#fff;' : (bad[i] ? 'background:#777;color:#fff;' : (selV && v === selV ? 'background:#ccc;' : ''));
+        var bg = i === sel ? 'background:#000;color:#fff;' : (bad[i] ? 'background:#000;color:#fff;text-decoration:underline;' : (selV && v === selV ? 'background:#bbb;' : ''));
         h.push('<td data-sq="' + i + '" class="' + cls + '" style="padding:0;' + (P.cellStyle ? P.cellStyle(pz, i) : 'border:2px solid #000') + ';' + bg + '">' +
           '<div style="position:relative;width:' + S + 'px;height:' + S + 'px">' + (P.deco ? P.deco(pz, i, S) : '') +
           '<div style="position:absolute;left:0;right:0;top:0;line-height:' + S + 'px;text-align:center;font-size:' + fs + 'px">' + (v || '') + '</div></div></td>');

@@ -1,22 +1,28 @@
-/* Plain, high-contrast styles for e-ink screens (Kindle browser). No animations. */
+/* Plain, high-contrast styles for e-ink screens (Kindle browser). No animations.
+   Palette: only #fff, #bbb (light fill under black text) and #000. Text is always black or white. */
 * { -webkit-box-sizing: border-box; box-sizing: border-box; }
 html, body { margin: 0; padding: 0; background: #fff; color: #000; }
-body { font-family: Georgia, "Times New Roman", serif; font-size: 17px; line-height: 1.35; padding: 8px; }
+html { -webkit-text-size-adjust: 100%; }
+body { font-family: Georgia, "Times New Roman", serif; font-size: 17px; line-height: 1.35; padding: 8px; -webkit-tap-highlight-color: rgba(0,0,0,0); }
+/* E-ink: no tap flash, no text selection on boards (each one forces an extra screen refresh). */
+#board, .grid, .pad, .keys, .controls { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 a { color: #000; }
 h1 { font-size: 24px; text-align: center; margin: 0 0 8px; padding-bottom: 6px; border-bottom: 2px solid #000; }
 .top { text-align: center; margin-bottom: 4px; padding-bottom: 4px; border-bottom: 2px solid #000; }
-.top a { float: left; font-size: 15px; padding: 4px 8px; border: 2px solid #000; text-decoration: none; }
+.top a { float: left; font-size: 16px; padding: 6px 10px; border: 2px solid #000; text-decoration: none; }
 .top .title { font-size: 21px; font-weight: bold; line-height: 32px; }
 button {
   font-family: inherit; font-size: 15px; color: #000; background: #fff;
   border: 2px solid #000; padding: 8px 12px; margin: 3px 2px;
+  min-height: 44px; min-width: 44px; -webkit-appearance: none; border-radius: 0;
 }
+button[disabled] { border-style: dotted; }
 button:active, button.on { background: #000; color: #fff; }
 .status { text-align: center; font-size: 17px; font-weight: bold; min-height: 24px; margin: 6px 0; }
 .controls { text-align: center; margin: 6px 0; font-size: 15px; }
 .promo { text-align: center; font-weight: bold; margin: 4px 0; }
-.log { max-width: 520px; margin: 8px auto 0; font-size: 14px; border-top: 1px solid #999; padding-top: 6px; }
-.help { max-width: 520px; margin: 8px auto; font-size: 14px; }
+.log { max-width: 520px; margin: 8px auto 0; font-size: 15px; border-top: 2px solid #000; padding-top: 6px; }
+.help { max-width: 520px; margin: 8px auto; font-size: 15px; }
 
 /* Boards are tables of fixed-size cells; everything inside is absolutely positioned. */
 .grid { border-collapse: collapse; margin: 0 auto; }
@@ -25,7 +31,8 @@ button:active, button.on { background: #000; color: #fff; }
 .c { position: relative; overflow: visible; }
 .lt { background: #fff; }
 .dk { background: #bbb; }
-.ck { background: #777; }
+/* King in check: white square with a double frame (a grey fill hid the black king on e-ink). */
+.ck { background: #fff; -webkit-box-shadow: inset 0 0 0 3px #000, inset 0 0 0 6px #fff, inset 0 0 0 9px #000; box-shadow: inset 0 0 0 3px #000, inset 0 0 0 6px #fff, inset 0 0 0 9px #000; }
 .pc { position: absolute; left: 0; top: 0; width: 100%; height: 100%; text-align: center; }
 .disc { position: absolute; text-align: center; font-weight: bold; border-radius: 50%; -webkit-border-radius: 50%; }
 .dw { background: #fff; color: #000; border: 2px solid #000; }
@@ -35,7 +42,7 @@ button:active, button.on { background: #000; color: #fff; }
 .last { position: absolute; left: 3px; top: 3px; right: 3px; bottom: 3px; border: 2px solid #000; }
 .dot { position: absolute; background: #000; border: 2px solid #fff; border-radius: 50%; -webkit-border-radius: 50%; }
 .ring { position: absolute; left: 1px; top: 1px; right: 1px; bottom: 1px; border: 4px solid #000; border-radius: 50%; -webkit-border-radius: 50%; }
-.coord { position: absolute; font-size: 10px; line-height: 10px; }
+.coord { position: absolute; font-size: 12px; line-height: 12px; font-weight: bold; }
 .seg { position: absolute; background: #000; }
 .diag { position: absolute; background: #000; -webkit-transform-origin: 0 50%; transform-origin: 0 50%; }
 .river { position: absolute; text-align: center; white-space: nowrap; }

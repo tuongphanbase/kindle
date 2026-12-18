@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Kindle Tam Cuc</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .opp { text-align: center; font-size: 16px; line-height: 26px; }
+  .opp .turn { font-weight: bold; text-decoration: underline; }
+  .tbl { margin: 6px auto; border-top: 2px solid #000; border-bottom: 2px solid #000; padding: 4px 0; text-align: center; min-height: 150px; }
+  .tbl .pl { font-size: 15px; margin: 3px 0; }
+  .tc { display: inline-block; width: 58px; height: 74px; border: 2px solid #000; border-radius: 6px; -webkit-border-radius: 6px; margin: 3px;
+    background: #fff; color: #000; font-family: Georgia, serif; text-align: center; vertical-align: middle; }
+  .tc .n { display: block; font-size: 19px; font-weight: bold; margin-top: 14px; line-height: 22px; }
+  .tc .k { display: block; font-size: 13px; line-height: 16px; }
+  .tc.do { background: #000; color: #fff; }
+  .tc.sel { outline: 4px solid #000; outline-offset: 3px; margin: 6px 6px 3px; }
+  .tc.down { background: #bbb; }
+  .tbl .tc { width: 46px; height: 58px; }
+  .tbl .tc .n { font-size: 15px; margin-top: 10px; line-height: 18px; }
+  .tbl .tc .k { font-size: 12px; }
+  .hand { text-align: center; margin: 6px 0; }
+</style>
+</head>
+<body>
+<div class="top"><a href="index.html">&larr; Home</a><span class="title">Tam C&uacute;c</span></div>
+<div class="opp" id="opp"></div>
+<div class="tbl" id="table"></div>
+<div id="status" class="status" style="text-align:center"></div>
+<div class="hand" id="hand"></div>
+<div class="controls">
+  <button id="playBtn">&#272;&aacute;nh (Play)</button><button id="downBtn">&Uacute;p (Fold)</button><button id="clearBtn">Clear</button><button id="newBtn">V&aacute;n m&#7899;i</button>
+</div>
+<p class="help">Tam C&uacute;c, the northern card game, against three computer players. The 32 cards are T&#432;&#7899;ng, S&#297;, T&#432;&#7907;ng,
+Xe, Ph&aacute;o, M&atilde; and T&#7889;t (5 of them) in red (<b>&#273;&#7887;</b>, black cards here) and black (<b>&#273;en</b>, white cards here),
+ranked in that order; a red card beats the same black card. Everyone gets 8. The leader plays one card or a set:
+a <b>pair</b> (two of the same card and colour, or both T&#432;&#7899;ng), <b>Xe&ndash;Ph&aacute;o&ndash;M&atilde;</b> or
+<b>T&#432;&#7899;ng&ndash;S&#297;&ndash;T&#432;&#7907;ng</b> of one colour, or 3&ndash;5 T&#7889;t of one colour. The others play the same kind
+and number of cards, higher, to take the lead &mdash; or put down the same number face down (<b>&Uacute;p</b>). The
+strongest play wins the trick and leads next. <b>Whoever wins the last trick wins the game</b>; a player who never wins
+a trick is out (<b>t&#7855;c</b>).</p>
+<script src="common.js"></script>
+<script>
+(function () {
+  var KEY = 'kg-tamcuc', NM = ['Tướng', 'Sĩ', 'Tượng', 'Xe', 'Pháo', 'Mã', 'Tốt'], PN = ['You', 'West', 'North', 'East'];
+  var LAYOUT = [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 6, 6, 6];
+  var saved = KG.load(KEY) || {};
+  var g = saved.g || null, score = saved.score || [0, 0, 0, 0], sel = {}, busy = false;
+
+  function nm(c) { return LAYOUT[c % 16]; }
+  function isRed(c) { return c < 16; }
+  function power(c) { return (6 - nm(c)) * 2 + (isRed(c) ? 1 : 0); }
+  function name(c) { return NM[nm(c)] + ' ' + (isRed(c) ? 'đỏ' : 'đen'); }
+  function sortHand(h) { h.sort(function (a, b) { return power(b) - power(a) || a - b; }); }
+
+  // Kind and strength of a group of cards, or null.
+  function kind(cs) {
+    var n = cs.length, i;
+    if (!n) return null;
+    if (n === 1) return { t: 'one', n: 1, p: power(cs[0]) };
+    var sameColor = true, names = [];
+    for (i = 0; i < n; i++) { if (isRed(cs[i]) !== isRed(cs[0])) sameColor = false; names.push(nm(cs[i])); }
+    names.sort();
+    var red = isRed(cs[0]) ? 1 : 0;
+    if (n === 2 && names[0] === names[1]) {
+      if (names[0] === 0) return { t: 'pair', n: 2, p: 100 };
+      if (sameColor) return { t: 'pair', n: 2, p: power(cs[0]) };
+    }
+    if (!sameColor) return null;
+    if (n === 3 && names.join() === '3,4,5') return { t: 'xpm', n: 3, p: red };
+    if (n === 3 && names.join() === '0,1,2') return { t: 'tst', n: 3, p: red };
+    var allTot = true;
+    for (i = 0; i < n; i++) if (names[i] !== 6) allTot = false;
+    if (allTot && n >= 3) return { t: 'tot' + n, n: n, p: red };
+    return null;
+  }
+  function beats(k, lead) { return k && lead && k.t === lead.t && k.n === lead.n && k.p > lead.p; }
+
+  // Every set in a hand of a given size (for the computer players).
+  function sets(hand, size) {
+    var out = [];
+    (function rec(s, cur) {
+      if (cur.length === size) { var k = kind(cur); if (k) out.push({ cards: cur.slice(), k: k }); return; }
+      for (var i = s; i < hand.length; i++) { cur.push(hand[i]); rec(i + 1, cur); cur.pop(); }
+    })(0, []);
+    return out;
+  }
+  function weakest(hand, n) { var h = hand.slice(); h.sort(function (a, b) { return power(a) - power(b); }); return h.slice(0, n); }
+
+  function deal() {
+    var deck = [], i;
+    for (i = 0; i < 32; i++) deck.push(i);
+    KG.shuffle(deck);
+    var hands = [];
+    for (i = 0; i < 4; i++) { hands.push(deck.slice(i * 8, i * 8 + 8)); sortHand(hands[i]); }
+    var first = saved.lastWinner === undefined ? Math.floor(Math.random() * 4) : saved.lastWinner;
+    g = { hands: hands, turn: first, lead: first, trick: [], best: -1, won: [0, 0, 0, 0], over: false, msg: PN[first] + (first ? ' leads.' : ' lead — play a card or a set.'), lastTrick: -1 };
+    sel = {};
+  }
+  if (!g) deal();
+
+  function leadKind() { return g.trick.length ? kind(g.trick[0].cards) : null; }
+  function bestPlay() { return g.best >= 0 ? g.trick[g.best] : null; }
+  function play(p, cards, faceUp) {
+    for (var i = 0; i < cards.length; i++) g.hands[p].splice(g.hands[p].indexOf(cards[i]), 1);
+    var entry = { p: p, cards: cards.slice(), up: faceUp };
+    g.trick.push(entry);
+    if (faceUp) { g.best = g.trick.length - 1; g.msg = PN[p] + (p ? ' plays ' : ' play ') + cards.map(name).join(', ') + '.'; }
+    else g.msg = PN[p] + (p ? ' folds ' : ' fold ') + cards.length + (cards.length > 1 ? ' cards.' : ' card.');
+    if (g.trick.length === 4) {
+      var w = bestPlay().p;
+      g.won[w]++;
+      g.msg += ' ' + PN[w] + (w ? ' wins the trick.' : ' win the trick.');
+      g.lastTrick = w;
+      g.done = g.trick;
+      g.trick = []; g.best = -1; g.turn = w; g.lead = w;
+      if (!g.hands[0].length) finish(w);
+    } else g.turn = (p + 1) % 4;
+  }
+  function finish(w) {
+    g.over = true;
+    var out = [];
+    for (var i = 0; i < 4; i++) {
+      if (i === w) score[i] += 3;
+      else score[i] -= g.won[i] ? 1 : 2;
+      if (!g.won[i]) out.push(PN[i]);
+    }
+    saved.lastWinner = w;
+    g.msg = (w ? PN[w] + ' wins the last trick and the game!' : 'You win the last trick and the game!') + (out.length ? ' Tắc (no tricks): ' + out.join(', ') + '.' : '');
+  }
+
+  function cpuMove(p) {
+    var hand = g.hands[p], lk = leadKind(), last = hand.length <= (lk ? lk.n : 1), i;
+    if (!lk) {
+      // Leading: keep the strongest cards for the end, shed weak sets and singles first.
+      if (hand.length <= 2) { var s2 = sets(hand, hand.length); if (s2.length) return { cards: s2[0].cards, up: true }; return { cards: [weakest(hand, hand.length)[hand.length - 1]], up: true }; }
+      var multi = [];
+      for (var n = 5; n >= 2; n--) { var ss = sets(hand, n); for (i = 0; i < ss.length; i++) if (ss[i].k.t !== 'pair' || ss[i].k.p < 9) multi.push(ss[i]); }
+      if (multi.length && Math.random() < 0.6) { multi.sort(function (a, b) { return b.cards.length - a.cards.length || a.k.p - b.k.p; }); return { cards: multi[0].cards, up: true }; }
+      return { cards: weakest(hand, 1), up: true };
+    }
+    var cur = kind(bestPlay().cards), opts = sets(hand, lk.n), win = [];
+    for (i = 0; i < opts.length; i++) if (beats(opts[i].k, cur)) win.push(opts[i]);
+    if (win.length) {
+      win.sort(function (a, b) { return a.k.p - b.k.p; });
+      if (last) return { cards: win[win.length - 1].cards, up: true };
+      var cheap = win[0], strong = cheap.k.p >= 12 || cheap.k.p >= 100;
+      if (!g.won[p] || !strong || Math.random() < 0.3) return { cards: cheap.cards, up: true };
+    }
+    return { cards: weakest(hand, lk.n), up: false };
+  }
+
+  function step() {
+    render();
+    if (g.over || g.turn === 0 || busy) return;
+    busy = true;
+    setTimeout(function () {
+      busy = false;
+      if (g.over || g.turn === 0) return;
+      g.done = null;
+      var p = g.turn, m = cpuMove(p);
+      play(p, m.cards, m.up);
+      step();
+    }, 900);
+  }
+
+  function cardHtml(c, opts) {
+    if (opts.down) return '<span class="tc down"><span class="n">&Uacute;p</span></span>';
+    return '<span class="tc' + (isRed(c) ? ' do' : '') + (opts.sel ? ' sel' : '') + '"' + (opts.id ? ' data-c="' + c + '"' : '') + '><span class="n">' + NM[nm(c)] + '</span><span class="k">' + (isRed(c) ? 'đỏ' : 'đen') + '</span></span>';
+  }
+  function render() {
+    var o = [], p, i;
+    for (p = 1; p < 4; p++) o.push('<div class="' + (g.turn === p && !g.over ? 'turn' : '') + '">' + PN[p] + ': ' + g.hands[p].length + ' cards · tricks ' + g.won[p] + ' · score ' + score[p] + '</div>');
+    KG.$('opp').innerHTML = o.join('');
+    var t = g.trick.length ? g.trick : (g.done || []), h = [];
+    if (!t.length) h.push('<div class="pl">Table is empty — ' + PN[g.turn] + (g.turn ? ' leads.' : ' lead.') + '</div>');
+    for (i = 0; i < t.length; i++) {
+      var e = t[i], cs = [];
+      for (var k = 0; k < e.cards.length; k++) cs.push(cardHtml(e.cards[k], { down: !e.up }));
+      h.push('<div class="pl">' + PN[e.p] + ': ' + cs.join('') + '</div>');
+    }
+    KG.$('table').innerHTML = h.join('');
+    var st = g.msg;
+    if (!g.over && g.turn === 0) { var lk = leadKind(); st += lk ? ' Your turn: play ' + lk.n + ' card' + (lk.n > 1 ? 's' : '') + ' (beat it, or Úp).' : ' Your turn to lead.'; }
+    if (g.over) st += ' Press Ván mới to play again.';
+    KG.text(KG.$('status'), st + ' (Your tricks: ' + g.won[0] + ', score ' + score[0] + ')');
+    var hh = [];
+    for (i = 0; i < g.hands[0].length; i++) hh.push(cardHtml(g.hands[0][i], { id: true, sel: sel[g.hands[0][i]] }));
+    KG.$('hand').innerHTML = hh.join('');
+    KG.save(KEY, { g: g, score: score, lastWinner: saved.lastWinner });
+  }
+  function picked() { var a = []; for (var k in sel) if (sel.hasOwnProperty(k)) a.push(+k); return a; }
+  KG.$('hand').onclick = function (e) {
+    var v = KG.attrFromEvent(e, KG.$('hand'), 'data-c');
+    if (v === null || g.over) return;
+    if (sel[v]) delete sel[v]; else sel[v] = 1;
+    render();
+  };
+  KG.$('playBtn').onclick = function () {
+    if (busy || g.over || g.turn !== 0) return;
+    var cs = picked(), k = kind(cs), lk = leadKind();
+    if (!k) { g.msg = 'Those cards are not a set.'; render(); return; }
+    if (lk && !beats(k, kind(bestPlay().cards))) { g.msg = 'That does not beat the table. Use Úp to fold ' + lk.n + ' card' + (lk.n > 1 ? 's' : '') + '.'; render(); return; }
+    sel = {}; g.done = null;
+    play(0, cs, true);
+    step();
+  };
+  KG.$('downBtn').onclick = function () {
+    if (busy || g.over || g.turn !== 0) return;
+    var lk = leadKind(), cs = picked();
+    if (!lk) { g.msg = 'You are leading, so you have to play.'; render(); return; }
+    if (cs.length !== lk.n) { g.msg = 'Select ' + lk.n + ' card' + (lk.n > 1 ? 's' : '') + ' to fold.'; render(); return; }
+    sel = {}; g.done = null;
+    play(0, cs, false);
+    step();
+  };
+  KG.$('clearBtn').onclick = function () { sel = {}; render(); };
+  KG.$('newBtn').onclick = function () {
+    if (!g.over && !window.confirm('Deal a new game?')) return;
+    deal(); step();
+  };
+  step();
+})();
+</script>
+</body>
+</html>

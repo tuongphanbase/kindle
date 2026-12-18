@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Kindle Ba Cay</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .seat { text-align: center; margin: 6px 0; padding: 4px 0; border-bottom: 1px solid #000; }
+  .seat .who { font-size: 16px; font-weight: bold; }
+  .seat .res { font-size: 16px; }
+  .cd { display: inline-block; width: 54px; height: 76px; border: 2px solid #000; border-radius: 6px; -webkit-border-radius: 6px; margin: 2px;
+    background: #fff; font-family: Georgia, serif; font-weight: bold; font-size: 22px; line-height: 72px; text-align: center; vertical-align: top; }
+  .cd.red { background: #bbb; }
+  .cd.back { background: #000; color: #fff; }
+  .mine .cd { width: 70px; height: 98px; line-height: 94px; font-size: 28px; }
+  .money { text-align: center; font-size: 20px; margin: 6px 0; }
+</style>
+</head>
+<body>
+<div class="top"><a href="index.html">&larr; Home</a><span class="title">Ba C&acirc;y</span></div>
+<div class="money" id="money"></div>
+<div class="controls" id="chips">
+  Bet: <button data-v="5">5</button><button data-v="10">10</button><button data-v="20">20</button><button data-v="50">50</button>
+</div>
+<div id="seats"></div>
+<div id="status" class="status" style="text-align:center"></div>
+<div class="controls"><button id="dealBtn">Chia b&agrave;i (Deal)</button><button id="flipBtn">L&#7853;t h&#7871;t</button><button id="showBtn">So b&agrave;i</button></div>
+<p class="help">Ba C&acirc;y (three-card points). Everyone gets three cards and plays against the dealer (<b>Nh&agrave; c&aacute;i</b>).
+A is 1, 2&ndash;9 count as shown, and 10, J, Q, K count 10. Your score is the last digit of the total, so 9
+(<b>ch&iacute;n n&uacute;t</b>) is best and 0 (<b>b&ugrave;</b>) is worst. Three picture cards (J, Q, K) are <b>Ba T&acirc;y</b> and
+beat any score. On equal scores the better top card wins: suits rank &#9826; &gt; &#9825; &gt; &spades; &gt; &clubs;,
+then A, K, Q &hellip; 2. Choose a bet, press <b>Chia b&agrave;i</b>, tap your cards to turn them over one by one, then press
+<b>So b&agrave;i</b>. If you beat the dealer you win your bet, otherwise you lose it.</p>
+<script src="common.js"></script>
+<script>
+(function () {
+  var KEY = 'kg-bacay', RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+  var SUITS = ['&#9827;', '&#9824;', '&#9825;', '&#9826;']; // clubs < spades < hearts < diamonds
+  var NAMES = ['Nhà cái', 'Anh Ba', 'Chị Tư', 'You'];
+  var saved = KG.load(KEY) || {};
+  var money = saved.money === undefined ? 100 : saved.money, chip = saved.chip || '10', g = null, msg = 'Choose a bet and press Chia bài.';
+
+  function rank(c) { return c % 13; }        // 0 = A ... 12 = K
+  function suit(c) { return Math.floor(c / 13); }
+  function red(c) { return suit(c) >= 2; }
+  function val(c) { return rank(c) >= 9 ? 10 : rank(c) + 1; }
+  function label(c) { return RANKS[rank(c)] + SUITS[suit(c)]; }
+  function isFace(c) { return rank(c) >= 10; }
+  // A single number to compare hands: Ba Tay > points; ties by the best card.
+  function cardPower(c) { var r = rank(c) === 0 ? 13 : rank(c); return suit(c) * 20 + r; }
+  function strength(h) {
+    var top = Math.max(cardPower(h[0]), cardPower(h[1]), cardPower(h[2]));
+    if (isFace(h[0]) && isFace(h[1]) && isFace(h[2])) return 1000 + top;
+    return ((val(h[0]) + val(h[1]) + val(h[2])) % 10) * 100 + top;
+  }
+  function desc(h) {
+    if (isFace(h[0]) && isFace(h[1]) && isFace(h[2])) return 'Ba Tây';
+    var p = (val(h[0]) + val(h[1]) + val(h[2])) % 10;
+    return p === 0 ? 'Bù (0)' : (p === 9 ? 'Chín nút (9)' : p + ' nút');
+  }
+
+  function deal() {
+    var c = parseInt(chip, 10);
+    if (g && !g.done) return;
+    if (c > money) { msg = 'Not enough money for that bet.'; render(); return; }
+    var deck = [], i;
+    for (i = 0; i < 52; i++) deck.push(i);
+    KG.shuffle(deck);
+    g = { hands: [deck.slice(0, 3), deck.slice(3, 6), deck.slice(6, 9), deck.slice(9, 12)], up: [false, false, false], bet: c, done: false };
+    money -= c;
+    msg = 'Tap your cards to turn them over.';
+    render();
+  }
+  function show() {
+    if (!g || g.done) return;
+    g.up = [true, true, true];
+    g.done = true;
+    var d = strength(g.hands[0]), me = strength(g.hands[3]);
+    if (me > d) { money += g.bet * 2; msg = 'You beat the dealer and win ' + g.bet + '!'; }
+    else msg = 'The dealer wins. You lose ' + g.bet + '.';
+    if (money <= 0) { money = 100; msg += ' Out of money: here is 100 more.'; }
+    render();
+  }
+  function render() {
+    KG.$('money').innerHTML = 'Money: <b>' + money + '</b>' + (g && !g.done ? ' &middot; Bet: ' + g.bet : '');
+    var h = [], p, i;
+    for (p = 0; p < 4; p++) {
+      var mine = p === 3, cards = [];
+      for (i = 0; i < 3; i++) {
+        var c = g ? g.hands[p][i] : -1, open = g && (g.done || (mine && g.up[i]));
+        if (c < 0) cards.push('<span class="cd back">&nbsp;</span>');
+        else if (!open) cards.push('<span class="cd back"' + (mine ? ' data-i="' + i + '"' : '') + '>?</span>');
+        else cards.push('<span class="cd' + (red(c) ? ' red' : '') + '">' + label(c) + '</span>');
+      }
+      var res = '';
+      if (g && g.done) {
+        res = desc(g.hands[p]);
+        if (p > 0) res += strength(g.hands[p]) > strength(g.hands[0]) ? ' — beats the dealer' : ' — loses to the dealer';
+      }
+      h.push('<div class="seat' + (mine ? ' mine' : '') + '"><div class="who">' + NAMES[p] + '</div>' + cards.join('') + '<div class="res">' + (res || '&nbsp;') + '</div></div>');
+    }
+    KG.$('seats').innerHTML = h.join('');
+    KG.text(KG.$('status'), msg);
+    KG.$('dealBtn').disabled = !!(g && !g.done);
+    KG.$('flipBtn').disabled = KG.$('showBtn').disabled = !g || g.done;
+    KG.save(KEY, { money: money, chip: chip });
+  }
+  KG.$('seats').onclick = function (e) {
+    var v = KG.attrFromEvent(e, KG.$('seats'), 'data-i');
+    if (v === null || !g || g.done) return;
+    g.up[+v] = true;
+    if (g.up[0] && g.up[1] && g.up[2]) msg = 'You have ' + desc(g.hands[3]) + '. Press So bài.';
+    render();
+  };
+  KG.$('flipBtn').onclick = function () { if (!g || g.done) return; g.up = [true, true, true]; msg = 'You have ' + desc(g.hands[3]) + '. Press So bài.'; render(); };
+  KG.$('dealBtn').onclick = deal;
+  KG.$('showBtn').onclick = show;
+  KG.buttonGroup('chips', chip, function (v) { chip = v; render(); });
+  render();
+})();
+</script>
+</body>
+</html>

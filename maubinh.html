@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Kindle Mau Binh</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .chi { text-align: center; margin: 6px 0; }
+  .chi .lb { font-size: 16px; font-weight: bold; margin-bottom: 2px; }
+  .cd { display: inline-block; width: 50px; height: 70px; border: 2px solid #000; border-radius: 5px; -webkit-border-radius: 5px; margin: 2px;
+    background: #fff; font-family: Georgia, serif; font-weight: bold; font-size: 20px; line-height: 66px; text-align: center; vertical-align: top; }
+  .cd.red { background: #bbb; }
+  .cd.sel { background: #000; color: #fff; }
+  .opp { border-top: 2px solid #000; margin-top: 8px; padding-top: 4px; text-align: center; }
+  .opp .cd { width: 34px; height: 48px; line-height: 44px; font-size: 14px; margin: 1px; }
+  .opp .row { font-size: 15px; margin: 2px 0; }
+  .pts { font-size: 18px; text-align: center; margin: 4px 0; }
+</style>
+</head>
+<body>
+<div class="top"><a href="index.html">&larr; Home</a><span class="title">M&#7853;u Binh</span></div>
+<div class="pts" id="pts"></div>
+<div id="status" class="status" style="text-align:center"></div>
+<div id="mine"></div>
+<div class="controls"><button id="autoBtn">T&#7921; x&#7871;p (Auto)</button><button id="showBtn">So b&agrave;i</button><button id="newBtn">V&aacute;n m&#7899;i</button></div>
+<div id="opps"></div>
+<p class="help">M&#7853;u Binh (Chinese poker), you against three computer players. Arrange your 13 cards into three hands
+(<b>chi</b>): Chi 1 and Chi 2 have five cards, Chi 3 has three. <b>Chi 1 must be the strongest and Chi 3 the
+weakest</b>, or your hand is <b>l&#7911;ng</b> and loses everything. Tap two cards to swap them, or press T&#7921; x&#7871;p.
+Hands rank: straight flush, four of a kind (t&#7913; qu&yacute;), full house (c&ugrave; l&#361;), flush (th&ugrave;ng), straight (s&#7843;nh),
+three of a kind (s&aacute;m), two pairs (th&uacute;), pair (&#273;&ocirc;i), high card (m&#7853;u th&#7847;u). Each chi is compared
+with each player: +1 if yours is stronger, &minus;1 if weaker. Win all three against a player (s&#7853;p ba chi) to score
+double. Special instant-win hands are not used.</p>
+<script src="common.js"></script>
+<script>
+(function () {
+  var KEY = 'kg-maubinh', RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+  var SUITS = ['&#9824;', '&#9827;', '&#9826;', '&#9825;'], NAMES = ['You', 'West', 'North', 'East'];
+  var CAT = ['Mậu thầu', 'Đôi', 'Thú', 'Sám', 'Sảnh', 'Thùng', 'Cù lũ', 'Tứ quý', 'Thùng phá sảnh'];
+  var saved = KG.load(KEY) || {};
+  var g = saved.g || null, total = saved.total || 0, sel = -1;
+
+  function rk(c) { return Math.floor(c / 4); }
+  function st(c) { return c % 4; }
+  function label(c) { return RANKS[rk(c)] + SUITS[st(c)]; }
+  function red(c) { return st(c) >= 2; }
+
+  // Score a 3- or 5-card hand: category * 13^5 + ranks in order of importance.
+  function evalHand(cs) {
+    var cnt = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], i, n = cs.length, rs = [];
+    for (i = 0; i < n; i++) cnt[rk(cs[i])]++;
+    for (i = 12; i >= 0; i--) if (cnt[i]) rs.push([cnt[i], i]);
+    rs.sort(function (a, b) { return b[0] - a[0] || b[1] - a[1]; });
+    var cat = 0, order = [];
+    for (i = 0; i < rs.length; i++) order.push(rs[i][1]);
+    if (n === 5) {
+      var flush = true, straight = false;
+      for (i = 1; i < 5; i++) if (st(cs[i]) !== st(cs[0])) flush = false;
+      if (rs.length === 5) {
+        if (order[0] - order[4] === 4) straight = true;
+        else if (order[0] === 12 && order[1] === 3) { straight = true; order = [3, 2, 1, 0, -1]; }
+      }
+      if (straight && flush) cat = 8;
+      else if (rs[0][0] === 4) cat = 7;
+      else if (rs[0][0] === 3 && rs[1][0] === 2) cat = 6;
+      else if (flush) cat = 5;
+      else if (straight) cat = 4;
+      else if (rs[0][0] === 3) cat = 3;
+      else if (rs[0][0] === 2 && rs[1][0] === 2) cat = 2;
+      else if (rs[0][0] === 2) cat = 1;
+    } else {
+      cat = rs[0][0] === 3 ? 3 : (rs[0][0] === 2 ? 1 : 0);
+    }
+    var v = cat;
+    for (i = 0; i < 5; i++) v = v * 14 + ((order[i] === undefined ? -1 : order[i]) + 1);
+    return v;
+  }
+  function catOf(v) { return Math.floor(v / Math.pow(14, 5)); }
+  function valid(a) { var b = evalHand(a.slice(0, 5)), m = evalHand(a.slice(5, 10)), f = evalHand(a.slice(10, 13)); return b >= m && m >= f; }
+
+  // Rough chance that a chi of this category wins, used by the auto-arranger.
+  var PB = [0.02, 0.12, 0.35, 0.55, 0.65, 0.75, 0.88, 0.97, 0.99], PM = [0.1, 0.35, 0.62, 0.78, 0.86, 0.9, 0.96, 0.99, 1], PF = [0.3, 0.75, 0, 0.97];
+  function hi(v) { return (v % Math.pow(14, 4) - v % Math.pow(14, 3)) / Math.pow(14, 3) / 14; }
+  function arrange(hand) {
+    var h = hand.slice().sort(function (a, b) { return a - b; }), best = null, bv = -1, i;
+    var idx = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+    function combos(arr, k) {
+      var out = [], cur = [];
+      (function rec(s) { if (cur.length === k) { out.push(cur.slice()); return; } for (var j = s; j < arr.length; j++) { cur.push(arr[j]); rec(j + 1); cur.pop(); } })(0);
+      return out;
+    }
+    // Strongest back hands first, so weak ones can be skipped once a good arrangement is found.
+    var backs = combos(idx, 5), mids = combos([0, 1, 2, 3, 4, 5, 6, 7], 5), list = [];
+    for (i = 0; i < backs.length; i++) {
+      var bk = [], rs0 = [];
+      for (var j0 = 0; j0 < 13; j0++) (backs[i].indexOf(j0) >= 0 ? bk : rs0).push(h[j0]);
+      var e0 = evalHand(bk);
+      list.push({ back: bk, rest: rs0, v: e0, p: PB[catOf(e0)] + hi(e0) * 0.08 });
+    }
+    list.sort(function (a, b) { return b.v - a.v; });
+    // Looking past the 200 strongest back hands never changed the result in testing, and keeps old Kindles quick.
+    for (i = 0; i < Math.min(list.length, 200); i++) {
+      var back = list[i].back, rest = list[i].rest, bvv = list[i].v, pb = list[i].p, j;
+      if (pb + 2.35 < bv) continue;
+      for (j = 0; j < mids.length; j++) {
+        var mid = [], front = [];
+        for (var q = 0; q < 8; q++) (mids[j].indexOf(q) >= 0 ? mid : front).push(rest[q]);
+        var mv = evalHand(mid);
+        if (mv > bvv) continue;
+        var fv = evalHand(front);
+        if (fv > mv) continue;
+        var score = pb + PM[catOf(mv)] + hi(mv) * 0.08 + PF[catOf(fv)] + hi(fv) * 0.25;
+        if (score > bv) { bv = score; best = back.concat(mid, front); }
+      }
+    }
+    return best;
+  }
+
+  function deal() {
+    var deck = [], i;
+    for (i = 0; i < 52; i++) deck.push(i);
+    KG.shuffle(deck);
+    // The computer players arrange their cards when you press So bài (they never see yours).
+    var hands = [arrange(deck.slice(0, 13))];
+    for (i = 1; i < 4; i++) hands.push(deck.slice(i * 13, i * 13 + 13));
+    g = { hands: hands, done: false, res: null };
+    sel = -1;
+  }
+  if (!g) deal();
+
+  function compare() {
+    var ev = [], foul = [], p, q, k;
+    for (p = 0; p < 4; p++) {
+      var a = g.hands[p];
+      ev.push([evalHand(a.slice(0, 5)), evalHand(a.slice(5, 10)), evalHand(a.slice(10, 13))]);
+      foul.push(!valid(a));
+    }
+    var res = [];
+    for (q = 1; q < 4; q++) {
+      var s = 0, chis = [];
+      if (foul[0] && foul[q]) s = 0;
+      else if (foul[0]) s = -6;
+      else if (foul[q]) s = 6;
+      else {
+        for (k = 0; k < 3; k++) { var d = ev[0][k] > ev[q][k] ? 1 : (ev[0][k] < ev[q][k] ? -1 : 0); chis.push(d); s += d; }
+        if (s === 3 || s === -3) s *= 2;
+      }
+      res.push({ s: s, chis: chis, foul: foul[q] });
+    }
+    return { res: res, foul: foul[0] };
+  }
+
+  function rowHtml(cards, offset, mine) {
+    var h = [];
+    for (var i = 0; i < cards.length; i++) {
+      var c = cards[i];
+      h.push('<span class="cd' + (red(c) ? ' red' : '') + (mine && sel === offset + i ? ' sel' : '') + '"' + (mine ? ' data-i="' + (offset + i) + '"' : '') + '>' + label(c) + '</span>');
+    }
+    return h.join('');
+  }
+  function name(cs) { return CAT[catOf(evalHand(cs))]; }
+  function render() {
+    var a = g.hands[0], ok = valid(a), h = [];
+    var parts = [[0, 5, 'Chi 1'], [5, 10, 'Chi 2'], [10, 13, 'Chi 3']];
+    for (var k = 0; k < 3; k++) {
+      var cs = a.slice(parts[k][0], parts[k][1]);
+      h.push('<div class="chi"><div class="lb">' + parts[k][2] + ': ' + name(cs) + (g.done && g.res && !g.res.foul ? resLine(k) : '') + '</div>' + rowHtml(cs, parts[k][0], !g.done) + '</div>');
+    }
+    KG.$('mine').innerHTML = h.join('');
+    var o = [];
+    for (var p = 1; p < 4; p++) {
+      var b = g.hands[p];
+      if (!g.done) { o.push('<div class="opp"><b>' + NAMES[p] + '</b>: 13 cards, arranged</div>'); continue; }
+      var r = g.res.res[p - 1];
+      o.push('<div class="opp"><b>' + NAMES[p] + '</b> &middot; ' + (r.foul ? 'lủng' : '') + ' you ' + (r.s > 0 ? '+' : '') + r.s +
+        '<div class="row">' + rowHtml(b.slice(0, 5), 0, false) + ' ' + name(b.slice(0, 5)) + '</div>' +
+        '<div class="row">' + rowHtml(b.slice(5, 10), 0, false) + ' ' + name(b.slice(5, 10)) + '</div>' +
+        '<div class="row">' + rowHtml(b.slice(10, 13), 0, false) + ' ' + name(b.slice(10, 13)) + '</div></div>');
+    }
+    KG.$('opps').innerHTML = o.join('');
+    var msg;
+    if (g.done) {
+      var sum = 0; for (p = 0; p < 3; p++) sum += g.res.res[p].s;
+      msg = (g.res.foul ? 'Your hand was lủng. ' : '') + 'This deal: ' + (sum > 0 ? '+' : '') + sum + '. Press Ván mới to play again.';
+    } else msg = ok ? 'Tap two cards to swap them, then press So bài.' : 'Lủng! Chi 1 must be stronger than Chi 2, and Chi 2 stronger than Chi 3.';
+    KG.text(KG.$('status'), msg);
+    KG.$('pts').innerHTML = 'Total points: <b>' + total + '</b>';
+    KG.$('autoBtn').disabled = KG.$('showBtn').disabled = g.done;
+    KG.save(KEY, { g: g, total: total });
+  }
+  function resLine(k) {
+    var w = 0, l = 0;
+    for (var p = 0; p < 3; p++) { var c = g.res.res[p].chis[k]; if (c > 0) w++; else if (c < 0) l++; }
+    return ' (won ' + w + ', lost ' + l + ')';
+  }
+  KG.$('mine').onclick = function (e) {
+    if (g.done) return;
+    var v = KG.attrFromEvent(e, KG.$('mine'), 'data-i');
+    if (v === null) return;
+    var i = +v;
+    if (sel < 0) sel = i;
+    else if (sel === i) sel = -1;
+    else { var a = g.hands[0], t = a[sel]; a[sel] = a[i]; a[i] = t; sel = -1; }
+    render();
+  };
+  KG.$('autoBtn').onclick = function () { if (g.done) return; KG.text(KG.$('status'), 'Arranging…'); setTimeout(function () { g.hands[0] = arrange(g.hands[0]); sel = -1; render(); }, 30); };
+  KG.$('showBtn').onclick = function () {
+    if (g.done) return;
+    KG.text(KG.$('status'), 'The other players are arranging…');
+    setTimeout(function () {
+      for (var q = 1; q < 4; q++) g.hands[q] = arrange(g.hands[q]);
+      g.res = compare(); g.done = true; sel = -1;
+      for (var p = 0; p < 3; p++) total += g.res.res[p].s;
+      render();
+    }, 30);
+  };
+  KG.$('newBtn').onclick = function () {
+    if (!g.done && !window.confirm('Deal a new hand?')) return;
+    KG.text(KG.$('status'), 'Dealing…');
+    setTimeout(function () { deal(); render(); }, 30);
+  };
+  render();
+})();
+</script>
+</body>
+</html>
