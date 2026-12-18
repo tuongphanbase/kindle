@@ -52,8 +52,9 @@ A "Kindle Home" page of light games for the Kindle web browser (and any other e-
 - **Xúc Xắc**: a five-dice scoring game, solo, against the computer or with a friend
 - **Kim Tự Tháp**: Pyramid solitaire
 - **Nối Đảo**: Bridges, connect the islands, in three sizes
+- **Hành Trình**: a turn-based adventure on a brick-game grid; walk through nine areas of woods, river, marsh and hills to bring three seeds home
 
-It's plain HTML, CSS and ES5 JavaScript with no build step and no external requests. Boards are HTML tables, not canvas, so they work in the Kindle's basic browser. The pages are made for e-ink: only black, white and one light grey (always under black text), buttons at least 44 px, no animations or transitions, and no tap highlight flashes. Ô Ăn Quan plays moves instantly by default (step-by-step sowing is an option) to avoid many screen redraws. Games save in `localStorage`, and chess and Chinese chess show a move log.
+It's plain HTML, CSS and ES5 JavaScript with no build step and no external requests. Boards are HTML tables, not canvas, so they work in the Kindle's basic browser. The pages are made for e-ink: only black, white and one light grey (always under black text), buttons at least 44 px, no animations or transitions, and no tap highlight flashes. Hành Trình is the one page that uses five greys (#fff, #bbb, #888, #444, #000), each tile with its own shape as well, since e-ink shows 16 grey levels and five well-spaced ones stay easy to tell apart. Ô Ăn Quan plays moves instantly by default (step-by-step sowing is an option) to avoid many screen redraws. Games save in `localStorage`, and chess and Chinese chess show a move log.
 
 ## Put it online (GitHub Pages)
 

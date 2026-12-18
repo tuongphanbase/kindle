@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Kindle Hanh Trinh</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  /* This page uses five greys on purpose (#fff, #bbb, #888, #444, #000): e-ink shows 16 levels,
+     and five well-spaced ones stay easy to tell apart. Each tile also has its own shape. */
+  .map { border-collapse: collapse; margin: 0 auto; border: 3px solid #000; }
+  .map td { padding: 0; }
+  .t { position: relative; overflow: hidden; }
+  .t div { position: absolute; }
+  .bar { text-align: center; font-size: 16px; margin: 2px 0; }
+  .bar b { font-size: 17px; }
+  .hp { display: inline-block; width: 14px; height: 14px; border: 2px solid #000; margin: 0 1px; vertical-align: -2px; }
+  .hp.on { background: #000; }
+  .mini { display: inline-block; border-collapse: collapse; vertical-align: middle; margin-left: 8px; border: 2px solid #000; }
+  .mini td { width: 12px; height: 10px; padding: 0; border: 1px solid #000; }
+  .mini .v { background: #888; }
+  .mini .here { background: #000; }
+  .pad { text-align: center; margin: 4px 0; }
+  .pad button { width: 84px; height: 54px; font-size: 24px; font-weight: bold; margin: 2px 4px; }
+  .pad .wait { font-size: 15px; font-weight: normal; }
+  .msg { text-align: center; font-size: 16px; min-height: 44px; margin: 4px auto; max-width: 520px; }
+  .legend { max-width: 520px; margin: 6px auto; font-size: 14px; }
+  .legend span.k { display: inline-block; margin: 2px 8px 2px 0; white-space: nowrap; }
+  .legend .t { display: inline-block; vertical-align: middle; border: 1px solid #bbb; margin-right: 3px; }
+</style>
+</head>
+<body>
+<div class="top"><a href="index.html">&larr; Home</a><span class="title">H&agrave;nh Tr&igrave;nh</span></div>
+<div class="bar" id="bar"></div>
+<div id="board"></div>
+<div class="msg" id="msg"></div>
+<div class="pad">
+  <button id="up">&uarr;</button><br>
+  <button id="left">&larr;</button><button id="wait" class="wait">Wait</button><button id="right">&rarr;</button><br>
+  <button id="down">&darr;</button>
+</div>
+<div class="controls"><button id="newBtn">New Journey</button></div>
+<div class="legend" id="legend"></div>
+<p class="help">The three seeds of the old village tree were carried off to the far corners of the land.
+Bring all three back to the altar in the village. Each tap is one step: use the arrows, or tap a square and
+the hero steps once towards it. Walk off the edge of the screen to reach the next area.
+Walk into thorns with the axe to cut them, and into the gate with the key to open it.
+Walk into a wolf to hit it. A wolf bites only when it starts its turn next to you, and a wolf you just hit
+loses its turn, so let wolves come to you and strike first. <b>Wait</b> lets them come.
+Rice balls give back 2 hearts. If you run out of hearts you wake up in the village and keep what you found.</p>
+<script src="common.js"></script>
+<script>
+(function () {
+  var KEY = 'kg-hanhtrinh', W = 10, H = 12, MAXHP = 5;
+  // The world is 3 x 3 screens of 10 x 12 tiles. Edges that touch must match.
+  // .  grass      ,  tall grass   T  tree      #  rock      ~  water     =  bridge
+  // h  house      %  thorns       G  gate      E  elder     A  altar     S  start
+  // *  seed       a  axe          k  key       r  rice ball w  wolf
+  var WORLD = [
+    [ // north-west: stony hills
+      ['##########', '#..,##,..#', '#.#....#.#', '#.#.##.#.#', '#...#*.w.#', '##.##.##..',
+       '#.......w.', '#.##.#.#.#', '#,#..#...#', '#...w..#,#', '#.##....,#', '##########'],
+      // north: old forest
+      ['TTTTTTTTTT', 'TT,.T.,TTT', 'T..T..T..T', 'T.T..w..TT', 'T...T..T.T', '...T...T.T',
+       '..T..T...T', 'T...T..r.T', 'TT.T..T..T', 'T,...T..TT', 'T.T,....,T', 'TTTT..TTTT'],
+      // north-east: lake island
+      ['TTTTTTTTTT', 'T~~~~~~~~T', 'T~~....~~T', 'T~..*...~T', 'T~~....~~T', 'T~~~.~~~~T',
+       'T~~~=~~~~T', 'T~~~=~~~~T', 'T~~~G~~~~T', 'T,......,T', 'T..w.....T', 'TTTTTT..TT']
+    ],
+    [ // west: deep woods
+      ['TTTTTTTTTT', 'TT,,T,,TTT', 'T,..T...,T', 'T.T...T..T', 'TT..w..T.T', 'T..T......',
+       'T.....T...', 'TT.T..T..T', 'T,.T...,TT', 'T....T...T', 'T,....T.TT', 'TTTT.TTTTT'],
+      // centre: the village
+      ['TTTT..TTTT', 'T,..,...,T', 'T.hh..hh.T', 'T.hh..hh.T', 'T........T', '...E..A...',
+       '....S.....', 'T........T', 'T.hh...,,T', 'T.hh..r,,T', 'T,...,...T', 'TTTT..TTTT'],
+      // east: the river
+      ['TTTTTT..TT', 'T..~~....T', 'T,.~~..,.T', 'T..~~....T', 'T..~~.w..T', '...==....T',
+       '...==....T', 'T..~~....T', 'T,.~~..,.T', 'T..~~.w..T', 'T..~~....T', 'TTTTTT..TT']
+    ],
+    [ // south-west: the marsh
+      ['TTTT.TTTTT', 'T,...,~~,T', 'T~~.....~T', 'T~~.~~..,T', 'T...~~.w.T', 'T,......~T',
+       'T~~.~~~..T', 'T.r.~~~..T', 'T........T', 'T~~.T%T~~T', 'T~~.T*T~~T', 'TTTTTTTTTT'],
+      // south: rice fields
+      ['TTTT..TTTT', 'T,,,..,,,T', 'T,......,T', 'T..~~~...T', 'T..~~~.a.T', 'T.......,.',
+       'T..r....,.', 'T,,......T', 'T.....TT.T', 'T.TT.....T', 'T,,,..,,,T', 'TTTTTTTTTT'],
+      // south-east: ruins
+      ['######..##', '#,......,#', '#.######.#', '#.#..k.#.#', '#.#....#.#', '..##%%##.#',
+       '........w#', '#,.......#', '#..#..#..#', '#.......,#', '#,..w....#', '##########']
+    ]
+  ];
+  var NAMES = [['Stony Hills', 'Old Forest', 'Lake Island'], ['Deep Woods', 'Village', 'River'], ['Marsh', 'Rice Fields', 'Ruins']];
+  var WALK = { '.': 1, ',': 1, '=': 1, '*': 1, 'a': 1, 'k': 1, 'r': 1 };
+
+  var boardEl = KG.$('board'), msgEl = KG.$('msg'), barEl = KG.$('bar');
+  var g = null, cells = [], cache = [], S = 40;
+
+  function fresh() {
+    var maps = [], foes = [], seen = [], r, c, i, row, start = 0;
+    for (r = 0; r < 3; r++) for (c = 0; c < 3; c++) {
+      var m = [], list = [];
+      for (row = 0; row < H; row++) {
+        for (i = 0; i < W; i++) {
+          var ch = WORLD[r][c][row].charAt(i), p = row * W + i;
+          if (ch === 'w') { list.push({ p: p, hp: 2, st: 0 }); ch = '.'; }
+          if (ch === 'S') { start = p; ch = '.'; }
+          m.push(ch);
+        }
+      }
+      maps.push(m.join(''));
+      foes.push(list);
+      seen.push(0);
+    }
+    seen[4] = 1;
+    g = { v: 1, sc: 4, pos: start, home: start, hp: MAXHP, axe: 0, key: 0, seeds: 0, maps: maps, foes: foes,
+          seen: seen, steps: 0, won: 0, falls: 0,
+          msg: 'You set out from the village. The elder by the altar knows the way.' };
+  }
+
+  function tile(sc, p) { return g.maps[sc].charAt(p); }
+  function setTile(sc, p, ch) { var m = g.maps[sc]; g.maps[sc] = m.substring(0, p) + ch + m.substring(p + 1); }
+  function foeAt(p) {
+    var l = g.foes[g.sc];
+    for (var i = 0; i < l.length; i++) if (l[i].p === p) return l[i];
+    return null;
+  }
+
+  // ---- Drawing: every tile is a "brick" built from plain boxes. ----
+  function box(l, t, w, h, st) {
+    return '<div style="left:' + l + 'px;top:' + t + 'px;width:' + w + 'px;height:' + h + 'px;' + st + '"></div>';
+  }
+  function brick(s, frame, fill) {
+    var b = Math.max(2, Math.round(s / 12)), gap = Math.max(2, Math.round(s / 9)), o = Math.round(s * 0.08);
+    var inner = o + b + gap;
+    return box(o, o, s - 2 * o, s - 2 * o, 'border:' + b + 'px solid ' + frame + ';') +
+      box(inner, inner, s - 2 * inner, s - 2 * inner, 'background:' + fill + ';');
+  }
+  function art(ch, s, foe, hero) {
+    var q = Math.round(s / 4), h = Math.round(s / 2), i;
+    if (hero) return brick(s, '#000', '#000') + box(h - 3, h - 3, 6, 6, 'background:#fff;');
+    if (foe) {
+      // Wolf: a grey brick with two black eyes. A hurt wolf has a white middle.
+      return brick(s, '#888', foe.hp > 1 ? '#888' : '#fff') +
+        box(q, q + 2, 5, 5, 'background:#000;') + box(s - q - 5, q + 2, 5, 5, 'background:#000;');
+    }
+    switch (ch) {
+      case '.': return box(h - 2, h - 2, 4, 4, 'background:#bbb;');
+      case ',': return box(q - 2, h - 4, 4, 8, 'background:#888;') + box(h - 2, q, 4, 8, 'background:#888;') +
+                       box(s - q - 2, h - 2, 4, 8, 'background:#888;');
+      case 'T': return box(Math.round(s * 0.12), Math.round(s * 0.06), Math.round(s * 0.76), Math.round(s * 0.66),
+                       'background:#444;border-radius:50%;-webkit-border-radius:50%;') +
+                       box(h - 3, Math.round(s * 0.68), 6, Math.round(s * 0.28), 'background:#000;');
+      case '#': return box(1, 1, s - 2, s - 2, 'background:#000;') + box(q, q, 5, 5, 'background:#888;');
+      case '~': return box(0, 0, s, s, 'background:#888;') + box(q, q, h, 3, 'background:#fff;') +
+                       box(2, s - q - 3, h, 3, 'background:#fff;');
+      case '=': return box(0, 0, s, s, 'background:#fff;border-left:4px solid #444;border-right:4px solid #444;') +
+                       box(4, q, s - 8, 3, 'background:#444;') + box(4, s - q - 3, s - 8, 3, 'background:#444;');
+      case 'h': return box(1, 1, s - 2, s - 2, 'background:#444;') + box(q, q, h, h, 'background:#fff;border:3px solid #000;');
+      case '%':
+        var o = '';
+        for (i = 0; i < 3; i++) o += box(3 + i * Math.round((s - 10) / 3), 3, 4, s - 6, 'background:#000;-webkit-transform:skewX(' + (i % 2 ? 20 : -20) + 'deg);transform:skewX(' + (i % 2 ? 20 : -20) + 'deg);');
+        return box(0, Math.round(s * 0.45), s, 4, 'background:#888;') + o;
+      case 'G': return brick(s, '#000', '#000') + box(h - 5, h - 7, 10, 10, 'background:#fff;border-radius:50%;-webkit-border-radius:50%;') +
+                       box(h - 2, h, 4, 8, 'background:#fff;');
+      case 'E': return brick(s, '#000', '#bbb') + box(h - 4, q, 8, 8, 'background:#000;border-radius:50%;-webkit-border-radius:50%;');
+      case 'A': return box(2, 2, s - 4, s - 4, 'border:5px double #000;') + seedArt(s, Math.min(g ? g.seeds : 0, 3));
+      case '*': return seedArt(s, 1);
+      case 'a': return box(h - 2, q, 4, h + 2, 'background:#000;') + box(h - 2, q - 2, h - 2, q, 'background:#000;');
+      case 'k': return box(q, q, h, h, 'border:4px solid #000;border-radius:50%;-webkit-border-radius:50%;') +
+                       box(Math.round(s * 0.62), Math.round(s * 0.62), 4, Math.round(s * 0.3), 'background:#000;');
+      case 'r': return box(q, q, h, h, 'background:#fff;border:3px solid #000;border-radius:50% 50% 20% 20%;-webkit-border-radius:50% 50% 20% 20%;') +
+                       box(q + 2, Math.round(s * 0.56), h - 4, Math.round(s / 6), 'background:#000;');
+    }
+    return '';
+  }
+  function seedArt(s, n) {
+    if (n <= 0) return '';
+    var d = Math.round(s / 4), out = '', i, xs = n === 1 ? [0.5] : n === 2 ? [0.32, 0.68] : [0.25, 0.5, 0.75];
+    for (i = 0; i < xs.length; i++) {
+      var x = Math.round(s * xs[i] - d / 2);
+      out += box(x, Math.round(s / 2 - d / 2), d, d, 'background:#000;border:2px solid #fff;-webkit-transform:rotate(45deg);transform:rotate(45deg);');
+    }
+    return out;
+  }
+  function tileHTML(p) {
+    return art(tile(g.sc, p), S, foeAt(p), p === g.pos);
+  }
+
+  function layout() {
+    var vw = window.innerWidth || 600, vh = window.innerHeight || 800;
+    S = Math.max(22, Math.min(Math.floor((vw - 24) / W), Math.floor((vh - 300) / H), 60));
+    var h = ['<table class="map">'], p;
+    for (p = 0; p < W * H; p++) {
+      if (p % W === 0) h.push('<tr>');
+      h.push('<td data-sq="' + p + '"><div class="t" style="width:' + S + 'px;height:' + S + 'px"></div></td>');
+      if (p % W === W - 1) h.push('</tr>');
+    }
+    h.push('</table>');
+    boardEl.innerHTML = h.join('');
+    // Keep a fixed list of the tile boxes (a live list would also pick up the drawing inside them).
+    var all = boardEl.getElementsByTagName('div');
+    cells = [];
+    for (p = 0; p < all.length; p++) if (all[p].className === 't') cells.push(all[p]);
+    cache = [];
+  }
+
+  function legend() {
+    var items = [['.', 'grass'], ['T', 'tree'], ['#', 'rock'], ['~', 'water'], ['=', 'bridge'], ['%', 'thorns'],
+                 ['G', 'gate'], ['E', 'elder'], ['A', 'altar'], ['*', 'seed'], ['a', 'axe'], ['k', 'key'], ['r', 'rice ball']];
+    var s = 26, h = [], i, keep = S;
+    S = s;
+    h.push('<span class="k"><span class="t" style="width:' + s + 'px;height:' + s + 'px">' + art('.', s, null, true) + '</span>you</span>');
+    h.push('<span class="k"><span class="t" style="width:' + s + 'px;height:' + s + 'px">' + art('.', s, { hp: 2 }, false) + '</span>wolf</span>');
+    for (i = 0; i < items.length; i++) {
+      h.push('<span class="k"><span class="t" style="width:' + s + 'px;height:' + s + 'px">' +
+        (items[i][0] === 'A' ? box(2, 2, s - 4, s - 4, 'border:5px double #000;') : art(items[i][0], s, null, false)) +
+        '</span>' + items[i][1] + '</span>');
+    }
+    S = keep;
+    KG.$('legend').innerHTML = h.join('');
+  }
+
+  function render() {
+    for (var p = 0; p < W * H; p++) {
+      var html = tileHTML(p);
+      if (cache[p] !== html) { cells[p].innerHTML = html; cache[p] = html; }
+    }
+    var hp = '', i;
+    for (i = 0; i < MAXHP; i++) hp += '<span class="hp' + (i < g.hp ? ' on' : '') + '"></span>';
+    var mini = '<table class="mini">';
+    for (i = 0; i < 9; i++) {
+      if (i % 3 === 0) mini += '<tr>';
+      mini += '<td class="' + (i === g.sc ? 'here' : g.seen[i] ? 'v' : '') + '"></td>';
+      if (i % 3 === 2) mini += '</tr>';
+    }
+    mini += '</table>';
+    barEl.innerHTML = '<b>' + NAMES[Math.floor(g.sc / 3)][g.sc % 3] + '</b> &nbsp;' + hp +
+      ' &nbsp;Seeds ' + g.seeds + '/3' + (g.axe ? ' &middot; Axe' : '') + (g.key ? ' &middot; Key' : '') + mini;
+    KG.text(msgEl, g.msg);
+    KG.save(KEY, g);
+  }
+
+  // ---- Rules ----
+  function enemyTurn() {
+    var l = g.foes[g.sc], hr = Math.floor(g.pos / W), hc = g.pos % W, bites = 0, i;
+    for (i = 0; i < l.length; i++) {
+      var f = l[i], fr = Math.floor(f.p / W), fc = f.p % W, dr = hr - fr, dc = hc - fc;
+      var dist = Math.abs(dr) + Math.abs(dc);
+      if (f.st) { f.st = 0; continue; }
+      if (dist === 1) { bites++; continue; }
+      if (dist > 6) continue;
+      // Wolves keep off the edge squares, so they never block the way between two areas.
+      var tries = Math.abs(dr) >= Math.abs(dc) ? [[sgn(dr), 0], [0, sgn(dc)]] : [[0, sgn(dc)], [sgn(dr), 0]];
+      for (var t = 0; t < 2; t++) {
+        var nr = fr + tries[t][0], nc = fc + tries[t][1], np = nr * W + nc;
+        if ((tries[t][0] || tries[t][1]) && nr > 0 && nr < H - 1 && nc > 0 && nc < W - 1 &&
+            (tile(g.sc, np) === '.' || tile(g.sc, np) === ',') && !foeAt(np) && np !== g.pos) { f.p = np; break; }
+      }
+    }
+    if (bites) {
+      g.hp -= bites;
+      g.msg = (bites > 1 ? bites + ' wolves bite you!' : 'A wolf bites you!') + (g.msg ? ' ' + g.msg : '');
+    }
+    if (g.hp <= 0) {
+      g.falls++;
+      g.sc = 4; g.pos = g.home; g.hp = MAXHP;
+      g.msg = 'You fainted and woke up in the village. You still have everything you found.';
+    }
+  }
+  function sgn(x) { return x > 0 ? 1 : x < 0 ? -1 : 0; }
+
+  function talk() {
+    if (g.seeds >= 3) return 'Elder: "Put the seeds on the altar, child."';
+    if (!g.axe) return 'Elder: "One seed lies in the marsh behind thorns. Find the axe in the rice fields to the south first."';
+    if (!g.key) return 'Elder: "The lake seed is behind a locked gate. Its key lies in the ruins, south-east."';
+    return 'Elder: "The last seeds are in the stony hills (north-west) and on the lake island (north-east)."';
+  }
+
+  function act(dr, dc) {
+    if (g.won) return;
+    var r = Math.floor(g.pos / W) + dr, c = g.pos % W + dc, used = true;
+    g.msg = '';
+    if (dr === 0 && dc === 0) { g.msg = 'You wait.'; g.steps++; enemyTurn(); render(); return; }
+    if (r < 0 || r >= H || c < 0 || c >= W) {
+      var sr = Math.floor(g.sc / 3) + dr, sc = g.sc % 3 + dc;
+      if (sr < 0 || sr > 2 || sc < 0 || sc > 2) { render(); return; }
+      var ns = sr * 3 + sc, np = ((r + H) % H) * W + ((c + W) % W);
+      var blocked = !WALK[tile(ns, np)], j;
+      for (j = 0; j < g.foes[ns].length; j++) if (g.foes[ns][j].p === np) blocked = true;
+      if (blocked) { g.msg = 'Something blocks the way.'; render(); return; }
+      g.sc = ns; g.pos = np; g.steps++;
+      if (!g.seen[ns]) { g.seen[ns] = 1; g.msg = 'You reach the ' + NAMES[sr][sc] + '.'; }
+      pickUp();
+      cache = [];
+      render();
+      return;
+    }
+    var p = r * W + c, ch = tile(g.sc, p), f = foeAt(p);
+    if (f) {
+      f.hp--; f.st = 1;
+      if (f.hp <= 0) {
+        var l = g.foes[g.sc];
+        for (var i = 0; i < l.length; i++) if (l[i] === f) { l.splice(i, 1); break; }
+        g.msg = 'The wolf runs off into the wild.';
+      } else g.msg = 'You hit the wolf. It staggers.';
+    } else if (WALK[ch]) {
+      g.pos = p; pickUp();
+    } else if (ch === '%') {
+      if (g.axe) { setTile(g.sc, p, '.'); g.msg = 'You cut the thorns away.'; }
+      else { g.msg = 'Thick thorns. You need an axe.'; used = false; }
+    } else if (ch === 'G') {
+      if (g.key) { setTile(g.sc, p, '='); g.key = 0; g.msg = 'The key turns. The gate swings open.'; }
+      else { g.msg = 'A locked gate. You need a key.'; used = false; }
+    } else if (ch === 'E') {
+      g.msg = talk(); used = false;
+    } else if (ch === 'A') {
+      if (g.seeds >= 3) {
+        g.won = 1;
+        g.msg = 'You plant the three seeds. By morning a young tree stands over the village. Journey complete in ' +
+          (g.steps + 1) + ' steps' + (g.falls ? ', fainted ' + g.falls + ' time' + (g.falls > 1 ? 's' : '') : '') + '.';
+        setTile(g.sc, p, 'T');
+        g.steps++;
+        render();
+        return;
+      }
+      g.msg = 'The old altar has room for three seeds. You have ' + g.seeds + '.'; used = false;
+    } else {
+      used = false;
+    }
+    if (used) { g.steps++; enemyTurn(); }
+    render();
+  }
+  function pickUp() {
+    var ch = tile(g.sc, g.pos);
+    if (ch === '*') { g.seeds++; setTile(g.sc, g.pos, '.'); g.msg = 'You found a seed! (' + g.seeds + '/3)'; }
+    else if (ch === 'a') { g.axe = 1; setTile(g.sc, g.pos, '.'); g.msg = 'You found an axe. Thorns can be cut now.'; }
+    else if (ch === 'k') { g.key = 1; setTile(g.sc, g.pos, '.'); g.msg = 'You found an old key.'; }
+    else if (ch === 'r') {
+      setTile(g.sc, g.pos, '.');
+      g.hp = Math.min(MAXHP, g.hp + 2);
+      g.msg = 'A rice ball. You feel stronger.';
+    }
+  }
+
+  function tapCell(t) {
+    var r = Math.floor(g.pos / W), c = g.pos % W, tr = Math.floor(t / W), tc = t % W;
+    var dr = tr - r, dc = tc - c;
+    if (!dr && !dc) return;
+    if (Math.abs(dr) >= Math.abs(dc)) act(sgn(dr), 0); else act(0, sgn(dc));
+  }
+
+  KG.$('up').onclick = function () { act(-1, 0); };
+  KG.$('down').onclick = function () { act(1, 0); };
+  KG.$('left').onclick = function () { act(0, -1); };
+  KG.$('right').onclick = function () { act(0, 1); };
+  KG.$('wait').onclick = function () { act(0, 0); };
+  document.onkeydown = function (e) {
+    e = e || window.event;
+    var k = e.keyCode, m = { 38: [-1, 0], 40: [1, 0], 37: [0, -1], 39: [0, 1], 32: [0, 0] }[k];
+    if (m) { act(m[0], m[1]); if (e.preventDefault) e.preventDefault(); return false; }
+  };
+  boardEl.onclick = function (e) {
+    var v = KG.attrFromEvent(e, boardEl, 'data-sq');
+    if (v !== null) tapCell(parseInt(v, 10));
+  };
+  KG.$('newBtn').onclick = function () {
+    if (g.steps && !g.won && !window.confirm('Start a new journey? This one will be lost.')) return;
+    fresh(); cache = []; render();
+  };
+  window.onresize = function () { layout(); render(); };
+
+  g = KG.load(KEY);
+  if (!g || g.v !== 1) fresh();
+  layout();
+  legend();
+  render();
+})();
+</script>
+</body>
+</html>
