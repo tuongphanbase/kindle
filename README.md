@@ -44,8 +44,16 @@ A "Kindle Home" page of light games for the Kindle web browser (and any other e-
 - **Ô Ăn Quan**: Vietnamese Mandarin Square Capturing, against the computer or a friend
 - **Minesweeper**: Easy, Medium and Hard boards, with Dig and Flag modes for touch screens
 - **2048**
+- **Tam Cúc**: the Northern Vietnamese card game with 32 Tướng–Sĩ–Tượng–Xe–Pháo–Mã–Tốt cards, against three computer players
+- **Ba Cây**: three-card game against the dealer, with two computer players at the table
+- **Mậu Binh**: arrange 13 cards into three hands, with an automatic arranger and three computer opponents
+- **Xóc Đĩa**: the four-coin betting game (Chẵn/Lẻ and the 4–3 bets)
+- **Đột Phá**: Breakthrough, against the computer or a friend
+- **Xúc Xắc**: a five-dice scoring game, solo, against the computer or with a friend
+- **Kim Tự Tháp**: Pyramid solitaire
+- **Nối Đảo**: Bridges, connect the islands, in three sizes
 
-It's plain HTML, CSS and ES5 JavaScript with no build step and no external requests. Boards are HTML tables, not canvas, so they work in the Kindle's basic browser. The pages are high-contrast black and white with large tap targets and no animations. Games save in `localStorage`, and chess and Chinese chess show a move log.
+It's plain HTML, CSS and ES5 JavaScript with no build step and no external requests. Boards are HTML tables, not canvas, so they work in the Kindle's basic browser. The pages are made for e-ink: only black, white and one light grey (always under black text), buttons at least 44 px, no animations or transitions, and no tap highlight flashes. Ô Ăn Quan plays moves instantly by default (step-by-step sowing is an option) to avoid many screen redraws. Games save in `localStorage`, and chess and Chinese chess show a move log.
 
 ## Put it online (GitHub Pages)
 

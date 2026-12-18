@@ -62,7 +62,7 @@ exactly one solution. Your puzzle is saved automatically.</p>
     key: 'kg-killer', defaultLevel: 'e', make: make,
     cellStyle: function (pz, i) {
       var b = Math.floor(Math.floor(i / 9) / 3) + Math.floor((i % 9) / 3);
-      return PZ.cageBorders(9, pz.owner, i) + (b % 2 ? ';background:#e4e4e4' : ';background:#fff');
+      return PZ.cageBorders(9, pz.owner, i) + (b % 2 ? ';background:#fff' : ';background:#fff');
     },
     deco: function (pz, i, S) {
       return pz.label[i] ? '<div style="position:absolute;left:2px;top:1px;font-size:' + Math.max(9, Math.round(S * 0.24)) + 'px;line-height:1;font-style:normal;font-weight:bold">' + pz.label[i] + '</div>' : '';
