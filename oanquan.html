@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Kindle O An Quan</title>
 <style>
-/* Drawn for e-ink: black lines on white, numbers you can read at a glance, no gradients,
+/* Drawn for e-ink and to look like the real game: black lines on white, real-looking stones, no gradients,
    no sliding pieces. Each change only rewrites the cells that changed. */
 html,body{margin:0;padding:0;background:#fff;color:#000;font-family:Georgia,"Times New Roman",serif}
 body{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:rgba(0,0,0,0)}
@@ -30,19 +30,32 @@ body{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:rgba(0,0,0,0)}
 #board td.qL,#board td.qR{width:15%;border:3px solid #000}
 #board td.qL{border-right:0;border-radius:999px 0 0 999px;-webkit-border-radius:999px 0 0 999px}
 #board td.qR{border-left:0;border-radius:0 999px 999px 0;-webkit-border-radius:0 999px 999px 0}
-.num{display:block;font-size:30px;font-weight:bold;line-height:34px;min-height:34px}
-.dots{display:block;margin:2px auto 0;width:70px;line-height:10px;min-height:14px}
-.dots i{display:inline-block;width:10px;height:10px;margin:2px;background:#000;border-radius:5px;-webkit-border-radius:5px;vertical-align:top}
-/* Quan: one big white stone with a thick ring, so it never blends with the small black ones. */
-.qn{display:block;width:46px;height:46px;margin:0 auto 6px;border:5px solid #000;border-radius:23px;-webkit-border-radius:23px;
-  background:#fff;font-size:18px;font-weight:bold;line-height:36px}
-.qL .num,.qR .num{font-size:24px;line-height:28px;min-height:28px}
+/* Every stone is drawn, scattered like real pebbles; no numbers on the board (see README).
+   Positions are fixed per cell and stone, so a stone never jumps when others are added. */
+.pile{position:relative;display:block;width:100%;height:100px}
+.s{position:absolute;display:block;background:#000;border:1px solid #000}
+.s.a{width:13px;height:10px;margin:-5px 0 0 -6px;border-radius:7px 5px 6px 4px;-webkit-border-radius:7px 5px 6px 4px}
+.s.b{width:11px;height:11px;margin:-5px 0 0 -5px;border-radius:5px 6px 4px 6px;-webkit-border-radius:5px 6px 4px 6px}
+.s.c{width:14px;height:9px;margin:-4px 0 0 -7px;border-radius:6px 4px 5px 7px;-webkit-border-radius:6px 4px 5px 7px}
+.s.d{width:10px;height:12px;margin:-6px 0 0 -5px;border-radius:5px 4px 6px 5px;-webkit-border-radius:5px 4px 6px 5px}
+/* A small white fleck makes each pebble read as a stone rather than a dot. */
+.s i{position:absolute;left:2px;top:2px;width:3px;height:2px;background:#fff;border-radius:1px;-webkit-border-radius:1px}
+/* Quan: one big white stone with a thick black edge, so it never blends with the small black ones. */
+.qn{position:absolute;left:50%;top:22%;width:50px;height:40px;margin:-20px 0 0 -25px;background:#fff;border:5px solid #000;
+  border-radius:55% 45% 50% 42% / 60% 52% 48% 45%;-webkit-border-radius:55% 45% 50% 42% / 60% 52% 48% 45%}
+.qn i{position:absolute;left:9px;top:6px;width:12px;height:5px;border-top:3px solid #000;border-radius:8px;-webkit-border-radius:8px}
+.qL .pile,.qR .pile{height:200px}
+/* Stones in hand (step by step) and stones taken, drawn the same way in a row. */
+.tray .s{position:relative;display:inline-block;margin:2px;vertical-align:middle}
+.tray .qn{position:relative;display:inline-block;left:0;top:0;margin:0 4px;vertical-align:middle;width:34px;height:28px;border-width:4px}
+.tray .qn i{left:6px;top:4px;width:9px}
+.tray{display:block;min-height:18px;line-height:16px;margin-top:3px}
+#handRow{min-height:34px;font-size:17px;margin:0 0 4px;text-align:left}
+#handRow .lbl{font-weight:bold;margin-right:6px}
 /* Selected cell: thick inner frame. Cell being sown in step-by-step: light fill.
    Where the last move started: dashed inner frame. */
 #board td.sel{-webkit-box-shadow:inset 0 0 0 6px #000;box-shadow:inset 0 0 0 6px #000}
 #board td.cur{background:#bbb}
-/* "Tay: 3" = 3 stones still in hand, shown in the cell being sown instead of a drawn hand. */
-.tay{display:inline-block;background:#000;color:#fff;font-size:15px;font-weight:bold;line-height:20px;padding:1px 6px;margin-bottom:2px}
 #board td.last{outline:3px dashed #000;outline-offset:-10px}
 
 /* Controls */
@@ -62,10 +75,11 @@ body{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:rgba(0,0,0,0)}
 @media screen and (max-width:600px){
   #page{padding:8px 4px}
   #board td.sq{height:86px}
-  .num{font-size:24px;line-height:28px;min-height:28px}
-  .dots{width:50px}.dots i{width:7px;height:7px;margin:1px;border-radius:4px;-webkit-border-radius:4px}
-  .qn{width:36px;height:36px;border-width:4px;border-radius:18px;-webkit-border-radius:18px;line-height:28px;font-size:15px;margin-bottom:4px}
-  .qL .num,.qR .num{font-size:20px}
+  .pile{height:82px}.qL .pile,.qR .pile{height:166px}
+  .s.a{width:9px;height:7px;margin:-3px 0 0 -4px}.s.b{width:8px;height:8px;margin:-4px 0 0 -4px}
+  .s.c{width:10px;height:7px;margin:-3px 0 0 -5px}.s.d{width:7px;height:9px;margin:-4px 0 0 -3px}
+  .s i{left:1px;top:1px;width:2px;height:2px}
+  .qn{width:38px;height:30px;margin:-15px 0 0 -19px;border-width:4px}.qn i{left:6px;top:4px;width:9px}
   .side{font-size:18px}.side .pts{font-size:24px}
   .btn{font-size:16px;padding:6px 10px}.dir{min-width:104px}
   #board td.last{outline-offset:-7px}
@@ -94,6 +108,7 @@ body{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:rgba(0,0,0,0)}
       <td id="pit7" class="sq" onclick="pitClick(7)"></td>
     </tr>
   </table>
+  <div id="handRow"></div>
   <div id="sideBottom" class="side"></div>
 
   <div id="controlArea">
@@ -116,8 +131,9 @@ body{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:rgba(0,0,0,0)}
       <select id="anim" onchange="saveAnim()"><option value="instant" selected>Instant</option><option value="steps">Step by step</option></select>
     </div>
     <div class="help">Tap one of your cells that has stones, then <b>Left</b> or <b>Right</b> to sow them one per cell.
-    The number in each cell is its stone count. The big ringed stone <b>Q</b> is a Quan, worth 5 points.
-    A dashed frame marks where the last move started. <b>Step by step</b> drops one stone at a time and shows <b>Tay</b>, the stones still in hand;
+    Every stone lies in its cell as on a real board. The big white stone is a Quan, worth 5 points.
+    A dashed frame marks where the last move started. <b>Step by step</b> drops one stone at a time, shades the cell being
+    sown and shows the stones still in hand under the board;
     <b>Instant</b> shows only the result.</div>
   </div>
 </div>
@@ -167,22 +183,36 @@ function startAnimatedMove(pit,dir,done){var plan=computeMovePlan(state,pit,dir)
   /* One stone per step: only the count in one cell and one line of text change, so e-ink redraws little. */
   function step(){var a,delay,pts;if(idx>=plan.actions.length){finish();return}a=plan.actions[idx++];curPit=a.pit;
     if(a.type==="pickup"){handCount=a.count;state.seeds[a.pit]=0;handNote="Picked up "+handCount+(handCount>1?" stones.":" stone.");delay=900}
-    else if(a.type==="drop"){state.seeds[a.pit]++;handCount--;handNote="Sowing: "+handCount+" left in hand.";delay=550}
+    else if(a.type==="drop"){state.seeds[a.pit]++;handCount--;handNote="Sowing one stone per cell.";delay=550}
     else{pts=a.seeds+(a.mandarin?5:0);state.scores[player]+=pts;state.seeds[a.pit]=0;if(a.mandarin){state.mandarins[a.pit]=false;state.quans[player]++}handCount=0;handNote="Captured "+pts+".";delay=1200}
     render();setTimeout(step,delay)}
   render();setTimeout(step,300)}
-function pitHtml(i){var n=state.seeds[i],h="",k,shown=Math.min(n,10);
-  if(isQuan(i)&&state.mandarins[i])h+='<span class="qn">Q</span>';
-  if(animating&&i===curPit)h+='<span class="tay">Tay: '+handCount+'</span>';h+='<span class="num">'+(n?n:"")+'</span><span class="dots">';for(k=0;k<shown;k++)h+='<i></i>';return h+'</span>'}
+/* Fixed, scattered spot for stone k in cell i: a shuffled grid of slots with a little jitter, so
+   stones look thrown in by hand but never pile on one spot. Past the grid a second layer starts. */
+var SHAPES=["a","b","c","d"],slotCache={};
+function rnd(seed){var x=Math.sin(seed*12.9898+78.233)*43758.5453;return x-Math.floor(x)}
+function slots(i){if(slotCache[i])return slotCache[i];var q=isQuan(i),cols=q?3:5,rows=q?6:4,top0=q?48:8,hgt=q?38:84,list=[],c,r,k,j,tmp;
+  var x0=i===0?36:(i===6?10:10),w=q?54:80;
+  for(r=0;r<rows;r++)for(c=0;c<cols;c++)list.push({x:x0+(c+0.5)*w/cols,y:top0+(r+0.5)*hgt/rows});
+  for(k=list.length-1;k>0;k--){j=Math.floor(rnd(i*97+k)*(k+1));tmp=list[k];list[k]=list[j];list[j]=tmp}
+  slotCache[i]=list;return list}
+function stoneHtml(cls){return '<span class="s '+cls+'"><i></i></span>'}
+function pitHtml(i){var n=state.seeds[i],h='<span class="pile">',k,sl=slots(i),p,layer,jx,jy;
+  if(isQuan(i)&&state.mandarins[i])h+='<span class="qn"><i></i></span>';
+  for(k=0;k<n;k++){p=sl[k%sl.length];layer=Math.floor(k/sl.length);jx=(rnd(i*131+k*7)-0.5)*9+layer*5;jy=(rnd(i*71+k*13)-0.5)*9+layer*4;
+    h+='<span class="s '+SHAPES[Math.floor(rnd(i*31+k)*4)]+'" style="left:'+(p.x+jx).toFixed(1)+'%;top:'+(p.y+jy).toFixed(1)+'%"><i></i></span>'}
+  return h+'</span>'}
+function trayHtml(q,stones){var h='<span class="tray">',k;for(k=0;k<q;k++)h+='<span class="qn"><i></i></span>';for(k=0;k<stones;k++)h+=stoneHtml(SHAPES[k%4]);return h+'</span>'}
 function sideHtml(p){var s=state.scores[p],q=state.quans[p],stones=s-q*5,how;
-  if(stones>=0)how=q?q+" quan + "+stones+" stones":stones+" stones";else how=(q?q+" quan, ":"")+(-stones)+" stones borrowed";
-  return '<span class="pts">'+s+'</span><span class="nm">'+whoName(p)+'</span><span class="how">'+how+'</span>'}
+  if(stones>=0)how=trayHtml(q,stones);else how=trayHtml(q,0)+'<span class="how">Borrowed '+(-stones)+' stones to refill.</span>';
+  return '<span class="pts">'+s+'</span><span class="nm">'+whoName(p)+'</span>'+how}
 var lastHtml={};
 function setHtml(id,h){if(lastHtml[id]===h)return;lastHtml[id]=h;document.getElementById(id).innerHTML=h}
 function setClass(id,c){var el=document.getElementById(id);if(el.className!==c)el.className=c}
 function render(){if(!state)return;var i,c,status,sel,enabled,who=whoName(state.player);
   for(i=0;i<12;i++){setHtml("pit"+i,pitHtml(i));c=i===0?"qL":(i===6?"qR":"sq"+((i===1||i===11)?" first":""));
     if(i===selectedPit)c+=" sel";if(i===curPit)c+=" cur";if(i===lastStart&&!animating)c+=" last";setClass("pit"+i,c)}
+  setHtml("handRow",animating&&handCount>0?'<span class="lbl">In hand:</span>'+trayHtml(0,handCount).replace('class="tray"','class="tray" style="display:inline"'):"");
   setHtml("sideTop",sideHtml(TOP));setHtml("sideBottom",sideHtml(BOTTOM));
   setClass("sideTop","side"+(!state.over&&state.player===TOP?" active":""));setClass("sideBottom","side"+(!state.over&&state.player===BOTTOM?" active":""));
   if(state.over)status=state.message.replace("Game over - ","Game over: ");else if(animating)status=who+(who==="You"?" are":" is")+" moving";
