@@ -60,6 +60,14 @@ A "Kindle Home" page of light games for the Kindle web browser (and any other e-
 
 It's plain HTML, CSS and ES5 JavaScript with no build step and no external requests. Boards are HTML tables, not canvas, so they work in the Kindle's basic browser. The pages are made for e-ink: only black, white and one light grey (always under black text), buttons at least 44 px, no animations or transitions, and no tap highlight flashes. Ô Ăn Quan plays moves instantly by default (step-by-step sowing is an option) to avoid many screen redraws. Games save in `localStorage`, and chess and Chinese chess show a move log.
 
+## Design rules (please keep)
+
+- **Ô Ăn Quan must look like the real game.** Do not put numbers or counts on the board: every stone is drawn as a
+  pebble lying in its cell, and the Quan is one big stone. In Step by step (the default) a clearly drawn hand
+  carries the stones in its palm and drops them one per cell.
+- **E-ink first.** Only black, white and one light grey (#bbb, always under black text). No gradients, animations or
+  transitions, and buttons at least 44 px.
+
 ## Put it online (GitHub Pages)
 
 1. Merge this branch into `main`.
