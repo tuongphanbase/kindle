@@ -52,6 +52,11 @@ A "Kindle Home" page of light games for the Kindle web browser (and any other e-
 - **Xúc Xắc**: a five-dice scoring game, solo, against the computer or with a friend
 - **Kim Tự Tháp**: Pyramid solitaire
 - **Nối Đảo**: Bridges, connect the islands, in three sizes
+- **Hoa Dung Đạo**: Klotski, slide Tào Tháo out of the board; 13 levels including the classic Hoành Đao Lập Mã, each with its fewest number of moves, and a Hint that works out the best next move
+- **Hitori**: shade the repeated numbers, 5×5 to 8×8, each puzzle with one answer
+- **Shikaku**: cut the grid into rectangles, 6×6 to 10×10, each puzzle with one answer
+- **Hex**: join your two edges, on 7×7, 9×9 or 11×11 boards, against the computer (three levels) or a friend
+- **Tính 24**: make 24 from four numbers with + − × ÷, three levels, every hand solvable
 
 It's plain HTML, CSS and ES5 JavaScript with no build step and no external requests. Boards are HTML tables, not canvas, so they work in the Kindle's basic browser. The pages are made for e-ink: only black, white and one light grey (always under black text), buttons at least 44 px, no animations or transitions, and no tap highlight flashes. Ô Ăn Quan plays moves instantly by default (step-by-step sowing is an option) to avoid many screen redraws. Games save in `localStorage`, and chess and Chinese chess show a move log.
 
