@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Kindle Tinh 24</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .cards { text-align: center; margin: 10px auto; }
+  .cards button { font-family: Georgia, "Times New Roman", serif; font-weight: bold; border-width: 3px; margin: 6px; vertical-align: top; }
+  .cards button.gone { visibility: hidden; }
+  .ops { text-align: center; margin: 6px auto; }
+  .ops button { font-size: 30px; min-width: 64px; min-height: 60px; margin: 4px 6px; font-weight: bold; }
+  .steps { max-width: 520px; margin: 8px auto; font-size: 18px; text-align: center; min-height: 26px; }
+  .score { text-align: center; font-size: 15px; margin: 4px 0; }
+</style>
+</head>
+<body>
+<div class="top"><a href="index.html">&larr; Home</a><span class="title">T&iacute;nh 24</span></div>
+<div class="controls" id="levels"><button data-v="1">Easy</button><button data-v="2">Medium</button><button data-v="3">Hard</button></div>
+<div id="status" class="status"></div>
+<div id="board">
+  <div class="cards" id="cards"></div>
+  <div class="ops" id="ops"><button data-op="+">+</button><button data-op="-">&minus;</button><button data-op="*">&times;</button><button data-op="/">&divide;</button></div>
+  <div class="steps" id="steps"></div>
+</div>
+<div class="controls"><button id="undoBtn">Undo</button><button id="resetBtn">Start Over</button><button id="answerBtn">Show Answer</button><button id="newBtn">Next</button></div>
+<div class="score" id="score"></div>
+<p class="help">T&iacute;nh 24 (the 24 game). Use all four numbers once each, with + &minus; &times; &divide;, to make
+<b>24</b>. Tap a number, then a sign, then another number: the two are replaced by the answer. Keep going until one
+number is left. Fractions are allowed along the way (8 &divide; 3 shows as 8/3). Every hand can be solved. Easy hands
+use 1&ndash;9 and have many answers; Medium uses 1&ndash;10; Hard uses 1&ndash;13 and has very few answers, some of
+them only through a fraction.</p>
+<script src="common.js"></script>
+<script>
+(function () {
+  var KEY = 'kg-tinh24';
+  var statusEl = KG.$('status'), cardsEl = KG.$('cards'), opsEl = KG.$('ops'), stepsEl = KG.$('steps'), scoreEl = KG.$('score');
+  var saved = KG.load(KEY) || {};
+  var level = saved.level || '1', stats = saved.stats || {}, g = saved.g || null;
+  var pickA = -1, pickOp = '', msg = '';
+
+  function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = a % b; a = b; b = t; } return a || 1; }
+  function frac(n, d) { if (d < 0) { n = -n; d = -d; } var k = gcd(n, d); return [n / k, d / k]; }
+  function calc(a, op, b) {
+    if (op === '+') return frac(a[0] * b[1] + b[0] * a[1], a[1] * b[1]);
+    if (op === '-') return frac(a[0] * b[1] - b[0] * a[1], a[1] * b[1]);
+    if (op === '*') return frac(a[0] * b[0], a[1] * b[1]);
+    if (b[0] === 0) return null;
+    return frac(a[0] * b[1], a[1] * b[0]);
+  }
+  function show(f) { return f[1] === 1 ? String(f[0]) : f[0] + '/' + f[1]; }
+  var SIGN = { '+': '+', '-': '\u2212', '*': '\u00d7', '/': '\u00f7' };
+
+  // Every way to reach 24: returns the number of distinct written answers and the tidiest one.
+  function solveAll(nums) {
+    var found = {}, count = 0, best = null, bestScore = -1, anyInt = false;
+    // Prefer answers with whole numbers only, then with no negative steps, then the shortest.
+    function rec(items, allInt, allPos) {
+      if (items.length === 1) {
+        var it = items[0];
+        if (it.v[0] === 24 && it.v[1] === 1 && !found[it.e]) {
+          found[it.e] = true; count++;
+          if (allInt) anyInt = true;
+          var sc = (allInt ? 2000 : 0) + (allPos ? 1000 : 0) - it.e.length;
+          if (sc > bestScore) { best = it.e; bestScore = sc; }
+        }
+        return;
+      }
+      for (var i = 0; i < items.length; i++) for (var j = 0; j < items.length; j++) {
+        if (i === j) continue;
+        var a = items[i], b = items[j], rest = [], k;
+        for (k = 0; k < items.length; k++) if (k !== i && k !== j) rest.push(items[k]);
+        var ops = i < j ? ['+', '*', '-', '/'] : ['-', '/'];
+        for (k = 0; k < ops.length; k++) {
+          var v = calc(a.v, ops[k], b.v);
+          if (!v) continue;
+          rec(rest.concat([{ v: v, e: '(' + a.e + ' ' + SIGN[ops[k]] + ' ' + b.e + ')' }]), allInt && v[1] === 1, allPos && v[0] >= 0);
+        }
+      }
+    }
+    var start = [];
+    for (var i = 0; i < nums.length; i++) start.push({ v: [nums[i], 1], e: String(nums[i]) });
+    rec(start, true, true);
+    return { count: count, best: best ? best.substring(1, best.length - 1) : null, intOnly: anyInt };
+  }
+
+  function deal() {
+    var max = level === '1' ? 9 : (level === '2' ? 10 : 13);
+    for (var tries = 0; tries < 2000; tries++) {
+      var nums = [];
+      for (var i = 0; i < 4; i++) nums.push(1 + Math.floor(Math.random() * max));
+      var r = solveAll(nums);
+      if (!r.count) continue;
+      if (level === '1' && r.count < 15) continue;
+      if (level === '2' && (r.count < 3 || !r.intOnly)) continue;
+      if (level === '3' && r.count > 4 && r.intOnly) continue;
+      var cards = [];
+      for (i = 0; i < 4; i++) cards.push([nums[i], 1]);
+      return { nums: nums, cards: cards, steps: [], hist: [], answer: r.best, done: false, shown: false };
+    }
+    return null;
+  }
+  function st() { if (!stats[level]) stats[level] = { solved: 0, skipped: 0, streak: 0, best: 0 }; return stats[level]; }
+
+  function render() {
+    var i, h = [], left = 0;
+    var W = Math.min((window.innerWidth || 600) - 24, 620), S = Math.max(70, Math.min(130, Math.floor(W / 4) - 16));
+    for (i = 0; i < 4; i++) {
+      var c = g.cards[i];
+      if (c) left++;
+      var label = c ? show(c) : '', fs = label.length > 4 ? Math.round(S * 0.24) : (label.length > 2 ? Math.round(S * 0.32) : Math.round(S * 0.45));
+      h.push('<button data-k="' + i + '" class="' + (c ? (i === pickA ? 'on' : '') : 'gone') + '" style="width:' + S + 'px;height:' + Math.round(S * 1.3) + 'px;font-size:' + fs + 'px">' + label + '</button>');
+    }
+    cardsEl.innerHTML = h.join('');
+    var ob = opsEl.getElementsByTagName('button');
+    for (i = 0; i < ob.length; i++) ob[i].className = ob[i].getAttribute('data-op') === pickOp ? 'on' : '';
+    var lines = [];
+    for (i = 0; i < g.steps.length; i++) lines.push(g.steps[i]);
+    if (g.shown) lines.push('Answer: ' + g.answer + ' = 24');
+    stepsEl.innerHTML = '';
+    for (i = 0; i < lines.length; i++) { var dv = document.createElement('div'); dv.appendChild(document.createTextNode(lines[i])); stepsEl.appendChild(dv); }
+    var txt;
+    if (g.done) txt = g.shown ? 'Here is one way. Tap Next for a new hand.' : 'Twenty-four! Tap Next for a new hand.';
+    else if (left === 1) txt = 'That makes ' + show(g.cards[g.cards[0] ? 0 : (g.cards[1] ? 1 : (g.cards[2] ? 2 : 3))]) + ', not 24 \u2014 try Undo or Start Over';
+    else if (pickA < 0) txt = 'Make 24 from ' + g.nums.join(', ') + ': tap a number';
+    else if (!pickOp) txt = 'Now tap a sign';
+    else txt = 'Now tap another number';
+    if (msg && !g.done) txt += ' \u2014 ' + msg;
+    KG.text(statusEl, txt);
+    var s = st();
+    KG.text(scoreEl, 'Solved ' + s.solved + ' \u00b7 shown ' + s.skipped + ' \u00b7 streak ' + s.streak + ' \u00b7 best streak ' + s.best);
+    KG.save(KEY, { level: level, stats: stats, g: g });
+  }
+
+  function tapCard(k) {
+    if (g.done || !g.cards[k]) return;
+    msg = '';
+    if (pickA < 0 || !pickOp) { pickA = pickA === k ? -1 : k; return; }
+    if (k === pickA) { pickA = -1; pickOp = ''; return; }
+    var a = g.cards[pickA], b = g.cards[k], v = calc(a, pickOp, b);
+    if (!v) { msg = 'cannot divide by zero'; pickOp = ''; return; }
+    g.hist.push({ cards: g.cards.slice(), steps: g.steps.slice() });
+    g.steps.push(show(a) + ' ' + SIGN[pickOp] + ' ' + show(b) + ' = ' + show(v));
+    g.cards[k] = v; g.cards[pickA] = null; pickA = -1; pickOp = '';
+    var left = 0;
+    for (var i = 0; i < 4; i++) if (g.cards[i]) left++;
+    if (left === 1 && v[0] === 24 && v[1] === 1) {
+      g.done = true;
+      var s = st(); s.solved++; s.streak++; if (s.streak > s.best) s.best = s.streak;
+    }
+  }
+
+  cardsEl.onclick = function (e) {
+    var v = KG.attrFromEvent(e, cardsEl, 'data-k');
+    if (v === null) return;
+    tapCard(parseInt(v, 10)); render();
+  };
+  opsEl.onclick = function (e) {
+    var v = KG.attrFromEvent(e, opsEl, 'data-op');
+    if (v === null || g.done) return;
+    if (pickA < 0) { msg = 'tap a number first'; render(); return; }
+    pickOp = pickOp === v ? '' : v; msg = ''; render();
+  };
+  KG.$('undoBtn').onclick = function () {
+    if (g.done || !g.hist.length) { pickA = -1; pickOp = ''; render(); return; }
+    var hh = g.hist.pop(); g.cards = hh.cards; g.steps = hh.steps; pickA = -1; pickOp = ''; msg = ''; render();
+  };
+  KG.$('resetBtn').onclick = function () {
+    if (g.done) return;
+    if (g.hist.length) { g.cards = g.hist[0].cards; g.steps = []; g.hist = []; }
+    pickA = -1; pickOp = ''; msg = ''; render();
+  };
+  KG.$('answerBtn').onclick = function () {
+    if (g.done) return;
+    g.shown = true; g.done = true;
+    var s = st(); s.skipped++; s.streak = 0;
+    render();
+  };
+  function next() {
+    KG.text(statusEl, 'Dealing\u2026');
+    setTimeout(function () { g = deal(); pickA = -1; pickOp = ''; msg = ''; render(); }, 30);
+  }
+  KG.$('newBtn').onclick = function () {
+    if (!g.done && g.steps.length && !window.confirm('Skip this hand?')) return;
+    if (!g.done) { var s = st(); s.streak = 0; }
+    next();
+  };
+  KG.buttonGroup('levels', level, function (v) {
+    if (v === level) return;
+    level = v; next();
+  });
+  window.onresize = function () { if (g) render(); };
+  if (g && g.cards) render(); else next();
+})();
+</script>
+</body>
+</html>
