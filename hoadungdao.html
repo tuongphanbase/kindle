@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Kindle Hoa Dung Dao</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .hd { position: relative; margin: 0 auto; border: 4px solid #000; border-bottom: 0; background: #fff; }
+  .hd .pk { position: absolute; text-align: center; font-weight: bold; border: 3px solid #000; overflow: hidden; }
+  .hd .pc0 { background: #000; color: #fff; }
+  .hd .pc1 { background: #fff; color: #000; }
+  .hd .pc2 { background: #bbb; color: #000; }
+  .hd .pick { -webkit-box-shadow: inset 0 0 0 5px #fff, inset 0 0 0 9px #000; box-shadow: inset 0 0 0 5px #fff, inset 0 0 0 9px #000; }
+  .hd .em { position: absolute; }
+  .hd .bar { position: absolute; bottom: -4px; height: 4px; background: #000; }
+  .hd .exit { position: absolute; text-align: center; font-size: 15px; font-weight: bold; }
+  #levels button { min-width: 48px; }
+</style>
+</head>
+<body>
+<div class="top"><a href="index.html">&larr; Home</a><span class="title">Hoa Dung &#272;&#7841;o</span></div>
+<div class="controls" id="levels"></div>
+<div id="status" class="status"></div>
+<div id="board"></div>
+<div class="controls"><button id="undoBtn">Undo</button><button id="hintBtn">Hint</button><button id="resetBtn">Restart</button></div>
+<p class="help">Hoa Dung &#272;&#7841;o (Klotski). Slide the pieces until <b>T&agrave;o Th&aacute;o</b>, the big black block, reaches
+the opening at the bottom of the board. Pieces only slide into empty space; none can be lifted or turned. Tap a piece:
+if it can go only one way it moves at once, otherwise dots show where it can go, and you tap a dotted square. You can
+also tap an empty square to pull in the only piece that fits it. Moving the same piece again straight after counts as
+one move. Hint works out the best next move, which can take a few seconds on a Kindle.</p>
+<script src="common.js"></script>
+<script>
+(function () {
+  var KEY = 'kg-hoadung', W = 4, H = 5, DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+  var SZ = { C: [2, 2], H: [2, 1], V: [1, 2], S: [1, 1] };
+  // Each layout is the board read row by row: a letter marks a piece's top-left square, '-' the rest of it, '.' empty.
+  // The number is the fewest moves (checked by a full search of every position).
+  var LEVELS = [
+    ['Easy 1', 'H-.SSH-VH-V-C--.--SS', 5],
+    ['Easy 2', 'SVH-.-SSH-.SC-VV----', 9],
+    ['Easy 3', 'SSVVH---V.C--V--.-SS', 13],
+    ['Easy 4', 'H-.SVSC--S--V.VS-S-S', 16],
+    ['Medium 1', 'H-SSSVC-S---VSH--..S', 23],
+    ['Medium 2', 'C-SV--S-H-.V.SS-H-SS', 29],
+    ['Medium 3', 'SC-VS---V.S.-SH-H-SS', 41],
+    ['Medium 4', 'C-H---SV.S.-H-H-SSH-', 53],
+    ['Hard 1', 'VH-S-SC-..--H-H-H-SS', 65],
+    ['Hard 2', 'VC-S---.SSH-H-S.H-H-', 77],
+    ['Ho\u00e0nh \u0110ao L\u1eadp M\u00e3', 'VC-V----VH-V-SS-S..S', 81],
+    ['Hard 3', 'VVC-----H-..VSSS-H-S', 94],
+    ['Hard 4', '.SSVC-S---VVH---SH-.', 133]
+  ];
+  var GENERALS = ['Quan V\u0169', 'Tr\u01b0\u01a1ng Phi', 'Tri\u1ec7u V\u00e2n', 'M\u00e3 Si\u00eau', 'Ho\u00e0ng Trung'];
+  var boardEl = KG.$('board'), statusEl = KG.$('status'), levelsEl = KG.$('levels');
+  var saved = KG.load(KEY) || {};
+  var lv = saved.lv || 0, best = saved.best || {}, g = saved.g || null, sel = -1, msg = '', busy = false;
+  var hintPath = null, hintIndex = null;
+
+  function parse(str) {
+    var ps = [], i, gi = 0;
+    for (i = 0; i < str.length; i++) {
+      var ch = str.charAt(i);
+      if (!SZ[ch]) continue;
+      var p = { t: ch, r: Math.floor(i / W), c: i % W };
+      if (ch === 'C') p.name = 'T\u00e0o Th\u00e1o';
+      else if (ch === 'S') p.name = 'Binh';
+      else p.name = '';
+      ps.push(p);
+    }
+    // Quan Vu is the first horizontal general; the rest of the names go out in order.
+    var names = GENERALS.slice(1), gotQuan = false;
+    for (i = 0; i < ps.length; i++) if (ps[i].t === 'H' && !gotQuan) { ps[i].name = GENERALS[0]; gotQuan = true; }
+    if (!gotQuan) names = GENERALS.slice(0);
+    for (i = 0; i < ps.length; i++) if ((ps[i].t === 'H' || ps[i].t === 'V') && !ps[i].name) ps[i].name = names[gi++] || 'T\u01b0\u1edbng';
+    return ps;
+  }
+  function copy(ps) { var out = []; for (var i = 0; i < ps.length; i++) out.push({ t: ps[i].t, r: ps[i].r, c: ps[i].c, name: ps[i].name }); return out; }
+  function occ(ps, skip) {
+    var o = [], i, dx, dy;
+    for (i = 0; i < W * H; i++) o.push(false);
+    for (i = 0; i < ps.length; i++) {
+      if (i === skip) continue;
+      var p = ps[i], s = SZ[p.t];
+      for (dy = 0; dy < s[1]; dy++) for (dx = 0; dx < s[0]; dx++) o[(p.r + dy) * W + p.c + dx] = true;
+    }
+    return o;
+  }
+  function fits(o, t, r, c) {
+    var s = SZ[t];
+    if (r < 0 || c < 0 || r + s[1] > H || c + s[0] > W) return false;
+    for (var dy = 0; dy < s[1]; dy++) for (var dx = 0; dx < s[0]; dx++) if (o[(r + dy) * W + c + dx]) return false;
+    return true;
+  }
+  // Every place piece i can reach on its own, nearest first, with the number of single steps.
+  function reach(ps, i) {
+    var o = occ(ps, i), p = ps[i], seen = {}, q = [[p.r, p.c, 0]], out = [], head = 0;
+    seen[p.r * W + p.c] = true;
+    while (head < q.length) {
+      var cur = q[head++];
+      for (var d = 0; d < 4; d++) {
+        var r = cur[0] + DIRS[d][0], c = cur[1] + DIRS[d][1];
+        if (seen[r * W + c] || !fits(o, p.t, r, c)) continue;
+        seen[r * W + c] = true;
+        q.push([r, c, cur[2] + 1]);
+        out.push({ i: i, r: r, c: c, d: cur[2] + 1 });
+      }
+    }
+    return out;
+  }
+  function covers(t, r, c, cell) {
+    var s = SZ[t], cr = Math.floor(cell / W), cc = cell % W;
+    return cr >= r && cr < r + s[1] && cc >= c && cc < c + s[0];
+  }
+  function stateKey(ps) {
+    var g2 = [], i, dx, dy;
+    for (i = 0; i < W * H; i++) g2.push('.');
+    for (i = 0; i < ps.length; i++) {
+      var p = ps[i], s = SZ[p.t];
+      for (dy = 0; dy < s[1]; dy++) for (dx = 0; dx < s[0]; dx++) g2[(p.r + dy) * W + p.c + dx] = '-';
+      g2[p.r * W + p.c] = p.t;
+    }
+    return g2.join('');
+  }
+  function won(ps) {
+    for (var i = 0; i < ps.length; i++) if (ps[i].t === 'C') return ps[i].r === H - 2 && ps[i].c === 1;
+    return false;
+  }
+
+  function start(level) {
+    lv = level;
+    g = { ps: parse(LEVELS[lv][1]), moves: 0, last: -1, hist: [], done: false, hints: 0 };
+    sel = -1; msg = ''; hintPath = null;
+  }
+  if (!g || !g.ps) start(lv);
+
+  function move(i, r, c) {
+    g.hist.push({ ps: copy(g.ps), moves: g.moves, last: g.last });
+    if (g.hist.length > 300) g.hist.shift();
+    g.ps[i].r = r; g.ps[i].c = c;
+    if (g.last !== i) g.moves++;
+    g.last = i; sel = -1; msg = '';
+    if (won(g.ps)) {
+      g.done = true;
+      if (!best[lv] || g.moves < best[lv]) best[lv] = g.moves;
+    }
+  }
+
+  function tapPiece(i) {
+    if (sel === i) { sel = -1; msg = ''; return; }
+    var rs = reach(g.ps, i);
+    if (!rs.length) { sel = -1; msg = g.ps[i].name + ' cannot move'; return; }
+    if (rs.length === 1) { move(i, rs[0].r, rs[0].c); return; }
+    sel = i; msg = '';
+  }
+  function tapEmpty(cell) {
+    var i, k, rs;
+    if (sel >= 0) {
+      rs = reach(g.ps, sel);
+      for (k = 0; k < rs.length; k++) if (covers(g.ps[sel].t, rs[k].r, rs[k].c, cell)) { move(sel, rs[k].r, rs[k].c); return; }
+      sel = -1; msg = '';
+      return;
+    }
+    var found = [];
+    for (i = 0; i < g.ps.length; i++) {
+      rs = reach(g.ps, i);
+      for (k = 0; k < rs.length; k++) if (rs[k].d === 1 && covers(g.ps[i].t, rs[k].r, rs[k].c, cell)) { found.push(rs[k]); break; }
+    }
+    if (found.length === 1) move(found[0].i, found[0].r, found[0].c);
+    else if (found.length > 1) msg = 'more than one piece fits there: tap the piece first';
+  }
+
+  // Breadth-first search over whole-board positions; returns the list of keys from here to the goal.
+  function solve(ps) {
+    var startKey = stateKey(ps), prev = {}, q = [startKey], head = 0, i, j;
+    prev[startKey] = '';
+    while (head < q.length) {
+      var k = q[head++], cur = parse(k);
+      if (won(cur)) {
+        var path = [k];
+        while (prev[path[0]] !== '') path.unshift(prev[path[0]]);
+        return path;
+      }
+      for (i = 0; i < cur.length; i++) {
+        var rs = reach(cur, i), pr = cur[i].r, pc = cur[i].c;
+        for (j = 0; j < rs.length; j++) {
+          cur[i].r = rs[j].r; cur[i].c = rs[j].c;
+          var nk = stateKey(cur);
+          if (!prev.hasOwnProperty(nk)) { prev[nk] = k; q.push(nk); }
+        }
+        cur[i].r = pr; cur[i].c = pc;
+      }
+    }
+    return null;
+  }
+  function hint() {
+    if (g.done || busy) return;
+    var k = stateKey(g.ps);
+    if (!hintPath || !hintIndex.hasOwnProperty(k)) {
+      busy = true; sel = -1;
+      KG.text(statusEl, 'Working out the best move\u2026');
+      setTimeout(function () {
+        hintPath = solve(g.ps); hintIndex = {};
+        if (hintPath) for (var n = 0; n < hintPath.length; n++) hintIndex[hintPath[n]] = n;
+        busy = false;
+        if (!hintPath) { msg = 'no way out from here: try Undo or Restart'; render(); return; }
+        hint();
+      }, 60);
+      return;
+    }
+    var next = hintPath[hintIndex[k] + 1];
+    for (var i = 0; i < g.ps.length; i++) {
+      var rs = reach(g.ps, i);
+      for (var j = 0; j < rs.length; j++) {
+        var t = copy(g.ps); t[i].r = rs[j].r; t[i].c = rs[j].c;
+        if (stateKey(t) === next) {
+          var left = hintPath.length - hintIndex[k] - 2;
+          move(i, rs[j].r, rs[j].c); g.hints++;
+          if (!g.done) msg = 'moved ' + g.ps[i].name + '; ' + left + ' more moves at best';
+          render(); return;
+        }
+      }
+    }
+  }
+
+  function render() {
+    var L = LEVELS[lv], i, dx, dy;
+    var maxW = Math.min((window.innerWidth || 600) - 30, 520), maxH = (window.innerHeight || 800) - 330;
+    var S = Math.max(44, Math.floor(Math.min(maxW / W, maxH / (H + 0.5))));
+    var gap = 3, h = [], marks = {};
+    if (sel >= 0) {
+      var rs = reach(g.ps, sel);
+      for (i = 0; i < rs.length; i++) {
+        var sz = SZ[g.ps[sel].t];
+        for (dy = 0; dy < sz[1]; dy++) for (dx = 0; dx < sz[0]; dx++) marks[(rs[i].r + dy) * W + rs[i].c + dx] = true;
+      }
+    }
+    var o = occ(g.ps, -1);
+    h.push('<div class="hd" style="width:' + (S * W + 8) + 'px;height:' + (S * H + 4) + 'px">');
+    for (i = 0; i < W * H; i++) {
+      if (o[i]) continue;
+      var r = Math.floor(i / W), c = i % W, dot = Math.round(S * 0.24);
+      h.push('<div class="em" data-e="' + i + '" style="left:' + (c * S) + 'px;top:' + (r * S) + 'px;width:' + S + 'px;height:' + S + 'px">' +
+        (marks[i] ? '<div class="dot" style="left:' + Math.round((S - dot) / 2) + 'px;top:' + Math.round((S - dot) / 2) + 'px;width:' + dot + 'px;height:' + dot + 'px"></div>' : '') + '</div>');
+    }
+    for (i = 0; i < g.ps.length; i++) {
+      var p = g.ps[i], s = SZ[p.t], pw = s[0] * S - gap * 2, ph = s[1] * S - gap * 2;
+      var fs = p.t === 'C' ? Math.round(S * 0.3) : Math.round(S * (p.t === 'S' ? 0.24 : 0.2));
+      var cls = 'pk ' + (p.t === 'C' ? 'pc0' : (p.t === 'S' ? 'pc2' : 'pc1')) + (i === sel ? ' pick' : '');
+      var label = p.name;
+      if (p.t === 'V' || p.t === 'C') label = label.replace(' ', '<br>');
+      var lines = label.split('<br>').length, lh = Math.round(fs * 1.2);
+      h.push('<div class="' + cls + '" data-p="' + i + '" style="left:' + (p.c * S + gap) + 'px;top:' + (p.r * S + gap) + 'px;width:' + pw + 'px;height:' + ph +
+        'px;font-size:' + fs + 'px;line-height:' + lh + 'px;padding-top:' + Math.max(0, Math.round((ph - 6 - lines * lh) / 2)) + 'px">' + label + '</div>');
+    }
+    // Bottom edge: walls under the outer columns, an opening under the middle two.
+    h.push('<div class="bar" style="left:-4px;width:' + (S + 4) + 'px"></div><div class="bar" style="left:' + (S * 3) + 'px;width:' + (S + 4) + 'px"></div>');
+    h.push('<div class="exit" style="left:' + S + 'px;width:' + (2 * S) + 'px;top:' + (S * H + 6) + 'px">&darr; L&#7889;i ra &darr;</div>');
+    h.push('</div><div style="height:26px"></div>');
+    boardEl.innerHTML = h.join('');
+    var st;
+    if (g.done) st = 'T\u00e0o Th\u00e1o escaped in ' + g.moves + ' moves!' + (g.moves <= L[2] ? ' That is the fewest possible.' : ' Fewest possible: ' + L[2] + '.') + (g.hints ? ' (' + g.hints + ' hints)' : '');
+    else st = L[0] + ' \u00b7 Moves: ' + g.moves + ' \u00b7 fewest ' + L[2] + (best[lv] ? ' \u00b7 your best ' + best[lv] : '') + (msg ? ' \u2014 ' + msg : '');
+    KG.text(statusEl, st);
+    var b = [];
+    for (i = 0; i < LEVELS.length; i++) b.push('<button data-v="' + i + '"' + (i === lv ? ' class="on"' : '') + '>' + (i + 1) + (best[i] ? '\u2713' : '') + '</button>');
+    levelsEl.innerHTML = b.join('');
+    KG.save(KEY, { lv: lv, best: best, g: g });
+  }
+
+  boardEl.onclick = function (e) {
+    if (busy || g.done) return;
+    var p = KG.attrFromEvent(e, boardEl, 'data-p');
+    if (p !== null) tapPiece(parseInt(p, 10));
+    else {
+      var em = KG.attrFromEvent(e, boardEl, 'data-e');
+      if (em !== null) tapEmpty(parseInt(em, 10)); else { sel = -1; msg = ''; }
+    }
+    render();
+  };
+  levelsEl.onclick = function (e) {
+    if (busy) return;
+    var v = KG.attrFromEvent(e, levelsEl, 'data-v');
+    if (v === null) return;
+    if (g.moves && !g.done && parseInt(v, 10) !== lv && !window.confirm('Leave this puzzle?')) return;
+    start(parseInt(v, 10)); render();
+  };
+  KG.$('undoBtn').onclick = function () {
+    if (busy || !g.hist.length) return;
+    var hh = g.hist.pop();
+    g.ps = hh.ps; g.moves = hh.moves; g.last = hh.last; g.done = false; sel = -1; msg = '';
+    render();
+  };
+  KG.$('resetBtn').onclick = function () {
+    if (busy) return;
+    if (g.moves && !g.done && !window.confirm('Start this puzzle again?')) return;
+    start(lv); render();
+  };
+  KG.$('hintBtn').onclick = hint;
+  window.onresize = render;
+  render();
+})();
+</script>
+</body>
+</html>
