@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Kindle Shikaku</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .sk { border-collapse: collapse; margin: 0 auto; border: 4px solid #000; }
+  .sk td { padding: 0; text-align: center; font-weight: bold; font-family: Arial, Helvetica, sans-serif; background: #fff; color: #000; }
+  .sk td.wr { background: #bbb; }
+  .sk td.pend { background: #000; color: #fff; }
+</style>
+</head>
+<body>
+<div class="top"><a href="index.html">&larr; Home</a><span class="title">Shikaku</span></div>
+<div class="controls" id="levels"><button data-v="6">Easy 6&times;6</button><button data-v="8">Medium 8&times;8</button><button data-v="10">Hard 10&times;10</button></div>
+<div id="status" class="status"></div>
+<div id="board"></div>
+<div class="controls"><button id="undoBtn">Undo</button><button id="checkBtn">Check</button><button id="hintBtn">Hint</button><button id="newBtn">New Puzzle</button></div>
+<p class="help">Shikaku. Cut the whole grid into rectangles. Each rectangle must hold exactly one number, and that
+number is how many squares the rectangle covers. To draw a rectangle, tap one corner square (it turns black), then
+the opposite corner. A new rectangle replaces any it overlaps. Tap the same square twice to remove the rectangle on
+it. Rectangles that break the rule are shaded grey. Every puzzle has exactly one answer.</p>
+<script src="common.js"></script>
+<script>
+(function () {
+  var KEY = 'kg-shikaku';
+  var boardEl = KG.$('board'), statusEl = KG.$('status');
+  var saved = KG.load(KEY) || {};
+  var size = saved.size || '6', g = saved.g || null, hist = [], pend = -1, bad = {}, msg = '';
+
+  function inRect(R, r, c) { return r >= R.r && r < R.r + R.h && c >= R.c && c < R.c + R.w; }
+  function overlap(A, B) { return A.r < B.r + B.h && B.r < A.r + A.h && A.c < B.c + B.w && B.c < A.c + A.w; }
+  function same(A, B) { return A.r === B.r && A.c === B.c && A.h === B.h && A.w === B.w; }
+
+  // All rectangles that could belong to clue k: right area, inside the grid, holding no other number.
+  function candidates(n, clues, clueAt, k) {
+    var cl = clues[k], pr = Math.floor(cl.p / n), pc = cl.p % n, out = [];
+    for (var h = 1; h <= cl.a; h++) {
+      if (cl.a % h) continue;
+      var w = cl.a / h;
+      if (h > n || w > n) continue;
+      for (var r = pr - h + 1; r <= pr; r++) for (var c = pc - w + 1; c <= pc; c++) {
+        if (r < 0 || c < 0 || r + h > n || c + w > n) continue;
+        var ok = true;
+        for (var rr = r; rr < r + h && ok; rr++) for (var cc = c; cc < c + w; cc++) {
+          var o = clueAt[rr * n + cc];
+          if (o >= 0 && o !== k) { ok = false; break; }
+        }
+        if (ok) out.push({ r: r, c: c, h: h, w: w });
+      }
+    }
+    return out;
+  }
+  function clueMap(n, clues) {
+    var m = [], i;
+    for (i = 0; i < n * n; i++) m.push(-1);
+    for (i = 0; i < clues.length; i++) m[clues[i].p] = i;
+    return m;
+  }
+  // Count the ways to place one rectangle per number without overlaps (up to limit).
+  function solve(n, clues, limit, out) {
+    var clueAt = clueMap(n, clues), cands = [], used = [], i, count = 0, steps = 0;
+    for (i = 0; i < clues.length; i++) cands.push(candidates(n, clues, clueAt, i));
+    var cov = [];
+    for (i = 0; i < n * n; i++) cov.push(false);
+    var chosen = [];
+    function fitsNow(R) {
+      for (var r = R.r; r < R.r + R.h; r++) for (var c = R.c; c < R.c + R.w; c++) if (cov[r * n + c]) return false;
+      return true;
+    }
+    function mark(R, v) { for (var r = R.r; r < R.r + R.h; r++) for (var c = R.c; c < R.c + R.w; c++) cov[r * n + c] = v; }
+    function rec(left) {
+      if (++steps > 300000) return true;
+      if (!left) {
+        count++;
+        if (out && count === 1) for (var q = 0; q < chosen.length; q++) out[q] = chosen[q];
+        return count >= limit;
+      }
+      var best = -1, bestList = null, k, j;
+      for (k = 0; k < clues.length; k++) {
+        if (used[k]) continue;
+        var list = [];
+        for (j = 0; j < cands[k].length; j++) if (fitsNow(cands[k][j])) list.push(cands[k][j]);
+        if (!list.length) return false;
+        if (best < 0 || list.length < bestList.length) { best = k; bestList = list; if (list.length === 1) break; }
+      }
+      // Every empty square must still be reachable by some unplaced rectangle.
+      var reach = [];
+      for (j = 0; j < n * n; j++) reach.push(cov[j]);
+      for (k = 0; k < clues.length; k++) {
+        if (used[k]) continue;
+        for (j = 0; j < cands[k].length; j++) {
+          var R = cands[k][j];
+          if (!fitsNow(R)) continue;
+          for (var r = R.r; r < R.r + R.h; r++) for (var c = R.c; c < R.c + R.w; c++) reach[r * n + c] = true;
+        }
+      }
+      for (j = 0; j < n * n; j++) if (!reach[j]) return false;
+      used[best] = true;
+      for (j = 0; j < bestList.length; j++) {
+        mark(bestList[j], true); chosen[best] = bestList[j];
+        if (rec(left - 1)) return true;
+        mark(bestList[j], false);
+      }
+      used[best] = false;
+      return false;
+    }
+    for (i = 0; i < clues.length; i++) used.push(false);
+    rec(clues.length);
+    return steps > 300000 ? -1 : count;
+  }
+
+  function generate(n) {
+    var maxA = n <= 6 ? 6 : (n <= 8 ? 9 : 12);
+    for (var tries = 0; tries < 500; tries++) {
+      var own = [], rects = [], i;
+      for (i = 0; i < n * n; i++) own.push(-1);
+      for (i = 0; i < n * n; i++) {
+        if (own[i] >= 0) continue;
+        var r = Math.floor(i / n), c = i % n, opts = [];
+        for (var h = 1; h <= n - r; h++) {
+          for (var w = 1; w <= n - c; w++) {
+            if (h * w > maxA) break;
+            var free = true;
+            for (var rr = r; rr < r + h && free; rr++) for (var cc = c; cc < c + w; cc++) if (own[rr * n + cc] >= 0) { free = false; break; }
+            if (!free) break;
+            if (h * w >= 2) opts.push([h, w]);
+          }
+        }
+        var pick = opts.length ? opts[Math.floor(Math.random() * opts.length)] : [1, 1];
+        var R = { r: r, c: c, h: pick[0], w: pick[1] };
+        for (rr = r; rr < r + R.h; rr++) for (cc = c; cc < c + R.w; cc++) own[rr * n + cc] = rects.length;
+        rects.push(R);
+      }
+      var ones = 0;
+      for (i = 0; i < rects.length; i++) if (rects[i].h * rects[i].w === 1) ones++;
+      if (ones > 1) continue;
+      var clues = [];
+      for (i = 0; i < rects.length; i++) {
+        var Q = rects[i], cell = (Q.r + Math.floor(Math.random() * Q.h)) * n + Q.c + Math.floor(Math.random() * Q.w);
+        clues.push({ p: cell, a: Q.h * Q.w });
+      }
+      var sol = [];
+      if (solve(n, clues, 2, sol) === 1) return { n: n, clues: clues, sol: sol, rects: [], done: false };
+    }
+    return null;
+  }
+
+  function valid(R) {
+    var n = g.n, found = 0, a = 0;
+    for (var i = 0; i < g.clues.length; i++) {
+      var p = g.clues[i].p;
+      if (inRect(R, Math.floor(p / n), p % n)) { found++; a = g.clues[i].a; }
+    }
+    return found === 1 && a === R.h * R.w;
+  }
+  function checkWin() {
+    var n = g.n, area = 0;
+    for (var i = 0; i < g.rects.length; i++) { if (!valid(g.rects[i])) return false; area += g.rects[i].h * g.rects[i].w; }
+    return area === n * n;
+  }
+  function place(R) {
+    hist.push(JSON.stringify(g.rects));
+    if (hist.length > 300) hist.shift();
+    var keep = [];
+    for (var i = 0; i < g.rects.length; i++) if (!overlap(g.rects[i], R)) keep.push(g.rects[i]);
+    keep.push(R);
+    g.rects = keep; bad = {}; msg = '';
+    if (checkWin()) g.done = true;
+  }
+  function removeAt(r, c) {
+    for (var i = 0; i < g.rects.length; i++) if (inRect(g.rects[i], r, c)) {
+      hist.push(JSON.stringify(g.rects));
+      g.rects.splice(i, 1); bad = {}; msg = '';
+      return true;
+    }
+    return false;
+  }
+
+  function newPuzzle() {
+    KG.text(statusEl, 'Making a new puzzle\u2026');
+    boardEl.innerHTML = '';
+    setTimeout(function () { g = generate(+size); hist = []; pend = -1; bad = {}; msg = ''; render(); }, 40);
+  }
+
+  function render() {
+    var n = g.n, own = [], i, covered = 0;
+    for (i = 0; i < n * n; i++) own.push(-1);
+    for (i = 0; i < g.rects.length; i++) {
+      var R = g.rects[i];
+      for (var r = R.r; r < R.r + R.h; r++) for (var c = R.c; c < R.c + R.w; c++) { own[r * n + c] = i; covered++; }
+    }
+    var clueAt = clueMap(n, g.clues);
+    var W = Math.min((window.innerWidth || 600) - 24, (window.innerHeight || 800) - 330, 620);
+    var S = Math.max(34, Math.floor(W / n) - 1), fs = Math.round(S * 0.5), h = ['<table class="sk">'];
+    function side(a, b) {
+      if (b < 0) return '4px solid #000';
+      var oa = own[a], ob = own[b];
+      if (oa >= 0 && oa === ob) return '1px solid #bbb';
+      if (oa >= 0 || ob >= 0) return '4px solid #000';
+      return '1px solid #000';
+    }
+    for (r = 0; r < n; r++) {
+      h.push('<tr>');
+      for (c = 0; c < n; c++) {
+        i = r * n + c;
+        var o = own[i], cls = i === pend ? 'pend' : ((o >= 0 && (!valid(g.rects[o]) || bad[o])) ? 'wr' : '');
+        var st = 'border-top:' + side(i, r > 0 ? i - n : -1) + ';border-bottom:' + side(i, r < n - 1 ? i + n : -1) +
+          ';border-left:' + side(i, c > 0 ? i - 1 : -1) + ';border-right:' + side(i, c < n - 1 ? i + 1 : -1);
+        var k = clueAt[i];
+        h.push('<td data-sq="' + i + '" class="' + cls + '" style="' + st + '"><div style="width:' + S + 'px;height:' + S + 'px;line-height:' + S + 'px;font-size:' + fs + 'px">' +
+          (k >= 0 ? g.clues[k].a : '') + '</div></td>');
+      }
+      h.push('</tr>');
+    }
+    h.push('</table>');
+    boardEl.innerHTML = h.join('');
+    var st2 = g.done ? 'Solved \u2014 well done!' : (n * n - covered) + ' squares left to cover';
+    if (!g.done && pend >= 0) st2 += ' \u2014 now tap the opposite corner';
+    else if (!g.done && msg) st2 += ' \u2014 ' + msg;
+    KG.text(statusEl, st2);
+    KG.save(KEY, { size: size, g: g });
+  }
+
+  boardEl.onclick = function (e) {
+    if (!g || g.done) return;
+    var v = KG.attrFromEvent(e, boardEl, 'data-sq');
+    if (v === null) return;
+    var i = parseInt(v, 10), n = g.n, r = Math.floor(i / n), c = i % n;
+    if (pend < 0) { pend = i; msg = ''; render(); return; }
+    var pr = Math.floor(pend / n), pc = pend % n;
+    if (pend === i) {
+      pend = -1;
+      if (!removeAt(r, c)) place({ r: r, c: c, h: 1, w: 1 });
+    } else {
+      pend = -1;
+      place({ r: Math.min(r, pr), c: Math.min(c, pc), h: Math.abs(r - pr) + 1, w: Math.abs(c - pc) + 1 });
+    }
+    render();
+  };
+  KG.$('undoBtn').onclick = function () {
+    if (!g || g.done) return;
+    if (pend >= 0) { pend = -1; render(); return; }
+    if (!hist.length) return;
+    g.rects = JSON.parse(hist.pop()); bad = {}; msg = ''; render();
+  };
+  KG.$('checkBtn').onclick = function () {
+    if (!g || g.done) return;
+    bad = {}; pend = -1;
+    var k = 0;
+    for (var i = 0; i < g.rects.length; i++) {
+      var ok = false;
+      for (var j = 0; j < g.sol.length; j++) if (same(g.rects[i], g.sol[j])) ok = true;
+      if (!ok) { bad[i] = 1; k++; }
+    }
+    msg = k ? k + (k === 1 ? ' rectangle is' : ' rectangles are') + ' not in the answer (grey)' : 'no mistakes so far';
+    render();
+  };
+  KG.$('hintBtn').onclick = function () {
+    if (!g || g.done) return;
+    pend = -1;
+    var list = [];
+    for (var j = 0; j < g.sol.length; j++) {
+      var have = false;
+      for (var i = 0; i < g.rects.length; i++) if (same(g.rects[i], g.sol[j])) have = true;
+      if (!have) list.push(g.sol[j]);
+    }
+    if (!list.length) return;
+    var R = list[Math.floor(Math.random() * list.length)];
+    place({ r: R.r, c: R.c, h: R.h, w: R.w });
+    if (!g.done) msg = 'placed one rectangle';
+    render();
+  };
+  KG.$('newBtn').onclick = function () {
+    if (g && !g.done && hist.length && !window.confirm('Start a new puzzle?')) return;
+    newPuzzle();
+  };
+  KG.buttonGroup('levels', size, function (v) {
+    if (g && !g.done && hist.length && !window.confirm('Start a new puzzle at this size?')) return false;
+    size = v; newPuzzle();
+  });
+  window.onresize = function () { if (g) render(); };
+  if (g && String(g.n) === size) render(); else newPuzzle();
+})();
+</script>
+</body>
+</html>

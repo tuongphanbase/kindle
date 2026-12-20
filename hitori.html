@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Kindle Hitori</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .ht { border-collapse: collapse; margin: 0 auto; border: 3px solid #000; }
+  .ht td { padding: 0; border: 2px solid #000; text-align: center; font-weight: bold; font-family: Arial, Helvetica, sans-serif; background: #fff; color: #000; }
+  .ht td.blk { background: #000; color: #fff; }
+  .ht td.bad { background: #bbb; text-decoration: underline; }
+  .ht td.blk.bad { background: #000; -webkit-box-shadow: inset 0 0 0 4px #fff; box-shadow: inset 0 0 0 4px #fff; }
+  .ht .cl { position: relative; }
+</style>
+</head>
+<body>
+<div class="top"><a href="index.html">&larr; Home</a><span class="title">Hitori</span></div>
+<div class="controls" id="levels"><button data-v="5">Easy 5&times;5</button><button data-v="6">Medium 6&times;6</button><button data-v="8">Hard 8&times;8</button></div>
+<div id="status" class="status"></div>
+<div id="board"></div>
+<div class="controls"><button id="undoBtn">Undo</button><button id="checkBtn">Check</button><button id="hintBtn">Hint</button><button id="newBtn">New Puzzle</button></div>
+<p class="help">Hitori. Shade squares black so that no number appears twice in any row or column among the
+<b>white</b> squares. Black squares may not touch each other side by side (corners are fine), and all the white
+squares must stay joined in one piece. Tap a square once to shade it, again to circle it (a reminder that it stays
+white), and a third time to clear it. If you only shade numbers that repeat, every puzzle has exactly one answer.</p>
+<script src="common.js"></script>
+<script src="puzzle.js"></script>
+<script>
+(function () {
+  var KEY = 'kg-hitori';
+  var boardEl = KG.$('board'), statusEl = KG.$('status');
+  var saved = KG.load(KEY) || {};
+  var size = saved.size || '6', g = saved.g || null, hist = [], bad = {}, msg = '';
+
+  function nbrs(n, i) {
+    var r = Math.floor(i / n), c = i % n, out = [];
+    if (r > 0) out.push(i - n);
+    if (r < n - 1) out.push(i + n);
+    if (c > 0) out.push(i - 1);
+    if (c < n - 1) out.push(i + 1);
+    return out;
+  }
+  // True when every square that is not black can be reached from every other.
+  function whitesJoined(n, black) {
+    var start = -1, total = 0, i;
+    for (i = 0; i < n * n; i++) if (!black[i]) { total++; if (start < 0) start = i; }
+    if (start < 0) return true;
+    var seen = {}, stack = [start], count = 1;
+    seen[start] = true;
+    while (stack.length) {
+      var a = stack.pop(), nb = nbrs(n, a);
+      for (i = 0; i < nb.length; i++) if (!black[nb[i]] && !seen[nb[i]]) { seen[nb[i]] = true; count++; stack.push(nb[i]); }
+    }
+    return count === total;
+  }
+  // Squares in the same row or column holding the same number.
+  function twins(n, v, i) {
+    var r = Math.floor(i / n), c = i % n, out = [], k;
+    for (k = 0; k < n; k++) {
+      if (k !== c && v[r * n + k] === v[i]) out.push(r * n + k);
+      if (k !== r && v[k * n + c] === v[i]) out.push(k * n + c);
+    }
+    return out;
+  }
+
+  // Count answers (up to limit). Only squares that share their number with another in the row or column can be black.
+  // s: 0 unknown, 1 white, 2 black.
+  function solve(n, v, limit, out) {
+    var N = n * n, s = [], i, count = 0;
+    for (i = 0; i < N; i++) s.push(twins(n, v, i).length ? 0 : 1);
+    function set(st, i0, val) {
+      var q = [[i0, val]];
+      while (q.length) {
+        var it = q.pop(), a = it[0], x = it[1];
+        if (st[a] === x) continue;
+        if (st[a] !== 0) return false;
+        st[a] = x;
+        var list = x === 2 ? nbrs(n, a) : twins(n, v, a), y = x === 2 ? 1 : 2;
+        for (var k = 0; k < list.length; k++) {
+          if (st[list[k]] === y) continue;
+          if (st[list[k]] !== 0) return false;
+          q.push([list[k], y]);
+        }
+      }
+      var blk = [];
+      for (var j = 0; j < N; j++) blk.push(st[j] === 2);
+      return whitesJoined(n, blk);
+    }
+    function rec(st) {
+      var pick = -1;
+      for (var j = 0; j < N; j++) if (st[j] === 0) { pick = j; break; }
+      if (pick < 0) {
+        count++;
+        if (out && count === 1) for (j = 0; j < N; j++) out[j] = st[j] === 2;
+        return count >= limit;
+      }
+      var a = st.slice();
+      if (set(a, pick, 2) && rec(a)) return true;
+      var b = st.slice();
+      if (set(b, pick, 1) && rec(b)) return true;
+      return false;
+    }
+    rec(s);
+    return count;
+  }
+
+  function generate(n) {
+    for (var tries = 0; tries < 400; tries++) {
+      var v = PZ.latin(n), N = n * n, black = [], order = [], i;
+      for (i = 0; i < N; i++) { black.push(false); order.push(i); }
+      KG.shuffle(order);
+      var target = Math.round(N * (n <= 5 ? 0.26 : 0.3)), nb = 0;
+      for (i = 0; i < N && nb < target; i++) {
+        var p = order[i], ok = true, ns = nbrs(n, p);
+        for (var k = 0; k < ns.length; k++) if (black[ns[k]]) ok = false;
+        if (!ok) continue;
+        black[p] = true;
+        if (whitesJoined(n, black)) nb++; else black[p] = false;
+      }
+      // Give each black square a copy of a number from a white square in its row or column.
+      for (i = 0; i < N; i++) {
+        if (!black[i]) continue;
+        var r = Math.floor(i / n), c = i % n, choices = [];
+        for (k = 0; k < n; k++) {
+          if (!black[r * n + k]) choices.push(v[r * n + k]);
+          if (!black[k * n + c]) choices.push(v[k * n + c]);
+        }
+        v[i] = choices[Math.floor(Math.random() * choices.length)];
+      }
+      var sol = [];
+      if (solve(n, v, 2, sol) === 1) return { n: n, v: v, sol: sol, st: fill(N, 0), done: false };
+    }
+    return null;
+  }
+  function fill(N, x) { var a = []; for (var i = 0; i < N; i++) a.push(x); return a; }
+
+  function rulesOk() {
+    var n = g.n, blk = [], i;
+    for (i = 0; i < n * n; i++) blk.push(g.st[i] === 1);
+    for (i = 0; i < n * n; i++) {
+      if (blk[i]) { var ns = nbrs(n, i); for (var k = 0; k < ns.length; k++) if (blk[ns[k]]) return false; }
+      else { var tw = twins(n, g.v, i); for (k = 0; k < tw.length; k++) if (!blk[tw[k]]) return false; }
+    }
+    return whitesJoined(n, blk);
+  }
+
+  function newPuzzle() {
+    KG.text(statusEl, 'Making a new puzzle\u2026');
+    boardEl.innerHTML = '';
+    setTimeout(function () { g = generate(+size); hist = []; bad = {}; msg = ''; render(); }, 40);
+  }
+
+  function render() {
+    var n = g.n, i, blackCount = 0;
+    var W = Math.min((window.innerWidth || 600) - 24, (window.innerHeight || 800) - 330, 600);
+    var S = Math.max(40, Math.floor(W / n) - 2), fs = Math.round(S * 0.5), h = ['<table class="ht">'];
+    for (i = 0; i < n * n; i++) {
+      if (i % n === 0) h.push('<tr>');
+      var st = g.st[i], cls = (st === 1 ? 'blk' : '') + (bad[i] ? ' bad' : ''), ring = '';
+      if (st === 1) blackCount++;
+      if (st === 2) ring = '<div class="ring" style="left:' + Math.round(S * 0.08) + 'px;top:' + Math.round(S * 0.08) + 'px;right:' + Math.round(S * 0.08) + 'px;bottom:' + Math.round(S * 0.08) + 'px"></div>';
+      h.push('<td data-sq="' + i + '" class="' + cls + '"><div class="cl" style="width:' + S + 'px;height:' + S + 'px;line-height:' + S + 'px;font-size:' + fs + 'px">' + ring + g.v[i] + '</div></td>');
+      if (i % n === n - 1) h.push('</tr>');
+    }
+    h.push('</table>');
+    boardEl.innerHTML = h.join('');
+    KG.text(statusEl, g.done ? 'Solved \u2014 well done!' : blackCount + (blackCount === 1 ? ' black square' : ' black squares') + (msg ? ' \u2014 ' + msg : ''));
+    KG.save(KEY, { size: size, g: g });
+  }
+
+  function change(i, val) {
+    hist.push([i, g.st[i]]);
+    if (hist.length > 300) hist.shift();
+    g.st[i] = val; bad = {}; msg = '';
+    if (rulesOk()) g.done = true;
+  }
+
+  boardEl.onclick = function (e) {
+    if (!g || g.done) return;
+    var v = KG.attrFromEvent(e, boardEl, 'data-sq');
+    if (v === null) return;
+    var i = parseInt(v, 10);
+    change(i, (g.st[i] + 1) % 3);
+    render();
+  };
+  KG.$('undoBtn').onclick = function () {
+    if (!g || g.done || !hist.length) return;
+    var hh = hist.pop(); g.st[hh[0]] = hh[1]; bad = {}; msg = ''; render();
+  };
+  KG.$('checkBtn').onclick = function () {
+    if (!g || g.done) return;
+    var n = g.n, k = 0, i, j;
+    bad = {};
+    for (i = 0; i < n * n; i++) {
+      var blk = g.st[i] === 1;
+      if (blk) { var ns = nbrs(n, i); for (j = 0; j < ns.length; j++) if (g.st[ns[j]] === 1) bad[i] = 1; }
+      if (blk && !g.sol[i]) bad[i] = 1;
+      if (g.st[i] === 2 && g.sol[i]) bad[i] = 1;
+    }
+    for (i in bad) if (bad.hasOwnProperty(i)) k++;
+    msg = k ? k + (k === 1 ? ' square' : ' squares') + ' marked wrong' : 'no mistakes so far';
+    render();
+  };
+  KG.$('hintBtn').onclick = function () {
+    if (!g || g.done) return;
+    var n = g.n, i, list = [];
+    for (i = 0; i < n * n; i++) {
+      if (g.st[i] === 1 && !g.sol[i]) { list = [i]; break; }
+      if (g.st[i] === 2 && g.sol[i]) { list = [i]; break; }
+      if (g.sol[i] && g.st[i] !== 1) list.push(i);
+    }
+    if (!list.length) for (i = 0; i < n * n; i++) if (!g.sol[i] && g.st[i] === 0 && twins(n, g.v, i).length) list.push(i);
+    if (!list.length) return;
+    var p = list[Math.floor(Math.random() * list.length)];
+    change(p, g.sol[p] ? 1 : 2);
+    if (!g.done) msg = g.sol[p] ? 'shaded one square' : 'circled one square';
+    render();
+  };
+  KG.$('newBtn').onclick = function () {
+    if (g && !g.done && hist.length && !window.confirm('Start a new puzzle?')) return;
+    newPuzzle();
+  };
+  KG.buttonGroup('levels', size, function (v) {
+    if (g && !g.done && hist.length && !window.confirm('Start a new puzzle at this size?')) return false;
+    size = v; newPuzzle();
+  });
+  window.onresize = function () { if (g) render(); };
+  if (g && String(g.n) === size) render(); else newPuzzle();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Kindle Hex</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .hx { position: relative; margin: 0 auto; }
+  .hx .hc { position: absolute; }
+  .hx .st { position: absolute; border-radius: 50%; -webkit-border-radius: 50%; background: #fff; }
+  .hx .e0 { border: 1px solid #000; }
+  .hx .sb { background: #000; border: 2px solid #000; }
+  .hx .sw { background: #fff; border: 6px double #000; }
+  .hx .mk { position: absolute; border-radius: 50%; -webkit-border-radius: 50%; }
+  .hx .edb { position: absolute; background: #000; }
+  .hx .edw { position: absolute; background: #fff; border: 2px solid #000; }
+  .hx .lab { position: absolute; font-size: 13px; font-weight: bold; text-align: center; }
+</style>
+</head>
+<body>
+<div class="top"><a href="index.html">&larr; Home</a><span class="title">Hex</span></div>
+<div class="controls" id="modes">
+  <button data-v="ai1">Vs Computer (Black)</button><button data-v="ai2">Vs Computer (White)</button><button data-v="2p">2 Player</button>
+</div>
+<div class="controls" id="levels">Level: <button data-v="1">Easy</button><button data-v="2">Medium</button><button data-v="3">Hard</button></div>
+<div class="controls" id="sizes">Board: <button data-v="7">7&times;7</button><button data-v="9">9&times;9</button><button data-v="11">11&times;11</button></div>
+<div id="status" class="status"></div>
+<div id="board"></div>
+<div class="controls"><button id="newBtn">New Game</button><button id="undoBtn">Undo</button></div>
+<div id="log" class="log"></div>
+<p class="help">Hex. Players take turns putting one stone on any empty cell; stones never move. <b>Black</b> wins by
+joining the top and bottom edges (the solid black bars) with a chain of touching black stones. <b>White</b> wins by
+joining the left and right edges (the hollow bars). Each cell touches six others. Someone always wins: the board can
+never be blocked for both. Black moves first, which is an advantage, so the stronger player can take White.
+Changing the board size starts a new game.</p>
+<script src="common.js"></script>
+<script>
+(function () {
+  var KEY = 'kg-hex', BIG = 1000;
+  var boardEl = KG.$('board'), statusEl = KG.$('status'), logEl = KG.$('log');
+  var saved = KG.load(KEY) || {};
+  var st = {
+    n: saved.n || 7, b: saved.b || null, t: saved.t || 'b', hist: saved.hist || [], log: saved.log || [],
+    last: saved.last === undefined ? -1 : saved.last, mode: saved.mode || 'ai1', level: saved.level || '2'
+  };
+  var thinking = false, winner = null, winPath = null;
+
+  function other(t) { return t === 'b' ? 'w' : 'b'; }
+  function blank(n) { var b = []; for (var i = 0; i < n * n; i++) b.push(''); return b; }
+  if (!st.b || st.b.length !== st.n * st.n) { st.b = blank(st.n); st.t = 'b'; st.hist = []; st.log = []; st.last = -1; }
+
+  var NB = [[-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0]];
+  // Bridges: two cells that share exactly two neighbours (the carriers).
+  var BR = [[-1, -1, [-1, 0], [0, -1]], [-2, 1, [-1, 0], [-1, 1]], [-1, 2, [-1, 1], [0, 1]],
+            [1, 1, [0, 1], [1, 0]], [2, -1, [1, 0], [1, -1]], [1, -2, [1, -1], [0, -1]]];
+  function nbrs(n, i) {
+    var r = Math.floor(i / n), c = i % n, out = [];
+    for (var k = 0; k < 6; k++) { var rr = r + NB[k][0], cc = c + NB[k][1]; if (rr >= 0 && rr < n && cc >= 0 && cc < n) out.push(rr * n + cc); }
+    return out;
+  }
+  function inb(n, r, c) { return r >= 0 && r < n && c >= 0 && c < n; }
+  // For Black the run is along rows (top to bottom); for White, along columns (left to right).
+  function line(n, t, i) { return t === 'b' ? Math.floor(i / n) : i % n; }
+
+  // Chain of stones joining the player's two edges, or null.
+  function winningPath(b, n, t) {
+    var prev = {}, q = [], head = 0, i;
+    for (i = 0; i < n * n; i++) if (b[i] === t && line(n, t, i) === 0) { prev[i] = -1; q.push(i); }
+    while (head < q.length) {
+      var a = q[head++];
+      if (line(n, t, a) === n - 1) { var path = []; while (a >= 0) { path.push(a); a = prev[a]; } return path; }
+      var ns = nbrs(n, a);
+      for (i = 0; i < ns.length; i++) if (b[ns[i]] === t && !prev.hasOwnProperty(ns[i])) { prev[ns[i]] = a; q.push(ns[i]); }
+    }
+    return null;
+  }
+
+  // How many more stones t needs to join its edges (own stones cost 0, empty 1). Bridges and second-row
+  // edge templates count as already joined, which makes the computer play shape instead of single steps.
+  function dist(b, n, t) {
+    var N = n * n, d = [], i, k, done = [];
+    for (i = 0; i < N; i++) { d.push(BIG); done.push(false); }
+    var o = other(t), dq = [];
+    function cost(j) { return b[j] === t ? 0 : (b[j] === '' ? 1 : BIG); }
+    for (i = 0; i < N; i++) {
+      if (b[i] === o) continue;
+      var ln = line(n, t, i), v = BIG;
+      if (ln === 0) v = cost(i);
+      else if (ln === 1) {
+        // Second-row template: both cells between it and the edge are empty.
+        var r = Math.floor(i / n), c = i % n, a1, a2;
+        if (t === 'b') { a1 = inb(n, r - 1, c) ? (r - 1) * n + c : -1; a2 = inb(n, r - 1, c + 1) ? (r - 1) * n + c + 1 : -1; }
+        else { a1 = inb(n, r, c - 1) ? r * n + c - 1 : -1; a2 = inb(n, r + 1, c - 1) ? (r + 1) * n + c - 1 : -1; }
+        if (a1 >= 0 && a2 >= 0 && b[a1] === '' && b[a2] === '') v = cost(i);
+      }
+      if (v < d[i]) { d[i] = v; dq.push(i); }
+    }
+    // Small Dijkstra with a simple scan (boards are at most 121 cells).
+    for (;;) {
+      var u = -1, best = BIG;
+      for (k = 0; k < dq.length; k++) { var x = dq[k]; if (!done[x] && d[x] < best) { best = d[x]; u = x; } }
+      if (u < 0) break;
+      done[u] = true;
+      var ns = nbrs(n, u);
+      for (k = 0; k < ns.length; k++) {
+        var w = ns[k], cw = cost(w);
+        if (cw >= BIG) continue;
+        if (d[u] + cw < d[w]) { d[w] = d[u] + cw; dq.push(w); }
+      }
+      if (b[u] === t) {
+        var ur = Math.floor(u / n), uc = u % n;
+        for (k = 0; k < 6; k++) {
+          var br = BR[k], tr = ur + br[0], tc = uc + br[1];
+          if (!inb(n, tr, tc)) continue;
+          var tg = tr * n + tc, c1 = (ur + br[2][0]) * n + uc + br[2][1], c2 = (ur + br[3][0]) * n + uc + br[3][1];
+          if (b[tg] === t && b[c1] === '' && b[c2] === '' && d[u] < d[tg]) { d[tg] = d[u]; dq.push(tg); }
+        }
+      }
+    }
+    var res = BIG;
+    for (i = 0; i < N; i++) {
+      if (d[i] >= BIG) continue;
+      var l2 = line(n, t, i);
+      if (l2 === n - 1) res = Math.min(res, d[i]);
+      else if (l2 === n - 2 && b[i] === t) {
+        var rr = Math.floor(i / n), cc = i % n, e1, e2;
+        if (t === 'b') { e1 = (rr + 1) * n + cc; e2 = inb(n, rr + 1, cc - 1) ? (rr + 1) * n + cc - 1 : -1; }
+        else { e1 = rr * n + cc + 1; e2 = inb(n, rr - 1, cc + 1) ? (rr - 1) * n + cc + 1 : -1; }
+        if (e2 >= 0 && b[e1] === '' && b[e2] === '') res = Math.min(res, d[i]);
+      }
+    }
+    return res;
+  }
+  function score(b, n, t) {
+    if (winningPath(b, n, t)) return BIG;
+    if (winningPath(b, n, other(t))) return -BIG;
+    return dist(b, n, other(t)) - dist(b, n, t);
+  }
+  function centre(n, i) { var r = Math.floor(i / n) - (n - 1) / 2, c = i % n - (n - 1) / 2; return -(Math.abs(r) + Math.abs(c) + Math.abs(r + c)) / (6 * n); }
+
+  // If the opponent just stepped into one of our bridges, fill the other carrier.
+  function saveBridge(b, n, t, last) {
+    if (last < 0) return -1;
+    var opts = [], lr = Math.floor(last / n), lc = last % n;
+    for (var i = 0; i < n * n; i++) {
+      if (b[i] !== t) continue;
+      var ir = Math.floor(i / n), ic = i % n;
+      for (var k = 0; k < 6; k++) {
+        var br = BR[k], tr = ir + br[0], tc = ic + br[1];
+        if (!inb(n, tr, tc) || b[tr * n + tc] !== t) continue;
+        var c1r = ir + br[2][0], c1c = ic + br[2][1], c2r = ir + br[3][0], c2c = ic + br[3][1];
+        if (c1r === lr && c1c === lc && b[c2r * n + c2c] === '') opts.push(c2r * n + c2c);
+        if (c2r === lr && c2c === lc && b[c1r * n + c1c] === '') opts.push(c1r * n + c1c);
+      }
+    }
+    return opts.length ? opts[0] : -1;
+  }
+
+  function bestMove(b, n, t, level, last) {
+    var empties = [], i, stones = 0;
+    for (i = 0; i < n * n; i++) { if (b[i] === '') empties.push(i); else stones++; }
+    if (!empties.length) return -1;
+    var mid = Math.floor(n / 2) * n + Math.floor(n / 2);
+    if (stones === 0) return level === '1' ? empties[Math.floor(Math.random() * empties.length)] : mid;
+    if (stones === 1 && b[mid] === '' && level !== '1') return mid;
+    var noise = level === '1' ? 1.6 : 0.05;
+    var scored = [];
+    for (i = 0; i < empties.length; i++) {
+      var m = empties[i];
+      b[m] = t;
+      var v = score(b, n, t);
+      b[m] = '';
+      if (v >= BIG) return m;
+      scored.push({ m: m, v: v + centre(n, m) + Math.random() * noise });
+    }
+    scored.sort(function (x, y) { return y.v - x.v; });
+    if (level === '1') return scored[0].m;
+    var keep = saveBridge(b, n, t, last);
+    if (keep >= 0) {
+      b[keep] = t; var kv = score(b, n, t); b[keep] = '';
+      if (kv >= scored[0].v - 0.5) return keep;
+    }
+    if (level === '2') return scored[0].m;
+    // Hard: look one reply ahead over the best few moves.
+    var o = other(t), top = scored.slice(0, 8), bestV = -BIG * 2, pick = top[0].m;
+    for (i = 0; i < top.length; i++) {
+      var mv = top[i].m;
+      b[mv] = t;
+      var replies = [], j;
+      for (j = 0; j < empties.length; j++) {
+        var r2 = empties[j];
+        if (r2 === mv) continue;
+        b[r2] = o;
+        replies.push({ m: r2, v: dist(b, n, t) - dist(b, n, o) });
+        b[r2] = '';
+      }
+      replies.sort(function (x, y) { return y.v - x.v; });
+      var worst = BIG;
+      for (j = 0; j < Math.min(6, replies.length); j++) {
+        b[replies[j].m] = o;
+        var vv = score(b, n, t);
+        b[replies[j].m] = '';
+        if (vv < worst) worst = vv;
+      }
+      b[mv] = '';
+      worst += centre(n, mv) + Math.random() * 0.05;
+      if (worst > bestV) { bestV = worst; pick = mv; }
+    }
+    return pick;
+  }
+
+  function human() { return st.mode === 'ai2' ? 'w' : 'b'; }
+  function computersTurn() { return st.mode !== '2p' && st.t !== human() && !winner; }
+  function name(i) { return 'abcdefghijk'.charAt(i % st.n) + (Math.floor(i / st.n) + 1); }
+  function save() { KG.save(KEY, { n: st.n, b: st.b, t: st.t, hist: st.hist, log: st.log, last: st.last, mode: st.mode, level: st.level }); }
+
+  function render() {
+    var n = st.n, i, h = [];
+    var W = Math.min((window.innerWidth || 600) - 24, 760), Hh = (window.innerHeight || 800) - 360;
+    var S = Math.floor(Math.min(W / (1.5 * n + 1), Hh / (0.87 * (n - 1) + 2)));
+    S = Math.max(26, S);
+    var dy = Math.round(S * 0.87), pad = Math.round(S * 0.5), bw = Math.round(S * (1.5 * n + 0.5)) + pad, bh = dy * (n - 1) + S + 2 * pad;
+    var onPath = {};
+    if (winPath) for (i = 0; i < winPath.length; i++) onPath[winPath[i]] = true;
+    h.push('<div class="hx" style="width:' + bw + 'px;height:' + bh + 'px">');
+    for (i = 0; i < n; i++) {
+      // Black edges above the first row and below the last; hollow White edges beside each row.
+      var tx = pad + i * S, bx = pad + i * S + Math.round((n - 1) * S / 2), eb = Math.max(5, Math.round(S * 0.16));
+      h.push('<div class="edb" style="left:' + (tx + 2) + 'px;top:' + (pad - eb - 3) + 'px;width:' + (S - 4) + 'px;height:' + eb + 'px"></div>');
+      h.push('<div class="edb" style="left:' + (bx + 2) + 'px;top:' + (pad + dy * (n - 1) + S + 3) + 'px;width:' + (S - 4) + 'px;height:' + eb + 'px"></div>');
+      var ry = pad + i * dy, lx = pad + Math.round(i * S / 2);
+      h.push('<div class="edw" style="left:' + (lx - eb - 6) + 'px;top:' + (ry + 3) + 'px;width:' + (eb + 2) + 'px;height:' + (S - 6) + 'px"></div>');
+      h.push('<div class="edw" style="left:' + (lx + n * S + 3) + 'px;top:' + (ry + 3) + 'px;width:' + (eb + 2) + 'px;height:' + (S - 6) + 'px"></div>');
+    }
+    for (i = 0; i < n * n; i++) {
+      var r = Math.floor(i / n), c = i % n, x = pad + c * S + Math.round(r * S / 2), y = pad + r * dy, v = st.b[i];
+      var ds = v ? S - 4 : Math.round(S * 0.62), off = Math.round((S - ds) / 2);
+      var cls = 'st ' + (v === 'b' ? 'sb' : (v === 'w' ? 'sw' : 'e0'));
+      var inner = '';
+      if (i === st.last || onPath[i]) {
+        var mz = onPath[i] ? Math.round(S * 0.3) : Math.round(S * 0.2), mo = Math.round((S - mz) / 2) - off - (v === 'w' ? 6 : 2);
+        inner = '<div class="mk" style="left:' + mo + 'px;top:' + mo + 'px;width:' + mz + 'px;height:' + mz + 'px;background:' + (v === 'b' ? '#fff' : '#000') + '"></div>';
+      }
+      h.push('<div class="hc" data-sq="' + i + '" style="left:' + x + 'px;top:' + y + 'px;width:' + S + 'px;height:' + S + 'px">' +
+        '<div class="' + cls + '" style="left:' + off + 'px;top:' + off + 'px;width:' + ds + 'px;height:' + ds + 'px">' + inner + '</div></div>');
+    }
+    h.push('</div>');
+    boardEl.innerHTML = h.join('');
+    var txt;
+    if (winner) txt = (winner === 'b' ? 'Black' : 'White') + ' wins!' + (st.mode !== '2p' ? (winner === human() ? ' Well played.' : ' The computer joined its edges.') : '');
+    else if (thinking) txt = 'Computer is thinking\u2026';
+    else {
+      txt = (st.t === 'b' ? 'Black (top \u2013 bottom)' : 'White (left \u2013 right)') + ' to move';
+      if (st.mode !== '2p') txt += st.t === human() ? ' (you)' : ' (computer)';
+    }
+    KG.text(statusEl, txt);
+    var parts = [];
+    for (i = 0; i < st.log.length; i++) parts.push((i % 2 === 0 ? (i / 2 + 1) + '. ' : '') + st.log[i]);
+    KG.text(logEl, parts.join('  '));
+    KG.$('levels').style.display = st.mode === '2p' ? 'none' : '';
+  }
+
+  function refresh() {
+    winPath = winningPath(st.b, st.n, 'b');
+    winner = winPath ? 'b' : null;
+    if (!winner) { winPath = winningPath(st.b, st.n, 'w'); winner = winPath ? 'w' : null; }
+    render();
+    save();
+    if (computersTurn() && !thinking) {
+      thinking = true;
+      render();
+      setTimeout(function () {
+        var m = bestMove(st.b.slice(), st.n, st.t, st.level, st.last);
+        thinking = false;
+        if (m >= 0 && computersTurn()) play(m); else render();
+      }, 60);
+    }
+  }
+  function play(i) {
+    st.hist.push({ b: st.b.slice(), t: st.t, last: st.last });
+    st.log.push(name(i));
+    st.b[i] = st.t; st.last = i; st.t = other(st.t);
+    refresh();
+  }
+  function newGame(n) {
+    st.n = n || st.n; st.b = blank(st.n); st.t = 'b'; st.hist = []; st.log = []; st.last = -1;
+    refresh();
+  }
+
+  boardEl.onclick = function (e) {
+    var v = KG.attrFromEvent(e, boardEl, 'data-sq');
+    if (v === null || thinking || winner || computersTurn()) return;
+    var i = parseInt(v, 10);
+    if (st.b[i] !== '') return;
+    play(i);
+  };
+  KG.$('newBtn').onclick = function () {
+    if (thinking) return;
+    if (st.hist.length && !winner && !window.confirm('Start a new game?')) return;
+    newGame();
+  };
+  KG.$('undoBtn').onclick = function () {
+    if (thinking || !st.hist.length) return;
+    do {
+      var hh = st.hist.pop();
+      st.b = hh.b; st.t = hh.t; st.last = hh.last; st.log.pop();
+    } while (st.mode !== '2p' && st.hist.length && st.t !== human());
+    refresh();
+  };
+  KG.buttonGroup('modes', st.mode, function (v) { st.mode = v; refresh(); });
+  KG.buttonGroup('levels', st.level, function (v) { st.level = v; save(); });
+  KG.buttonGroup('sizes', String(st.n), function (v) {
+    if (thinking) return false;
+    if (+v === st.n) return;
+    if (st.hist.length && !winner && !window.confirm('Start a new game on this board?')) return false;
+    newGame(+v);
+  });
+  window.onresize = render;
+  refresh();
+})();
+</script>
+</body>
+</html>
