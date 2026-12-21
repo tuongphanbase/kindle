@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" manifest="offline.appcache">
+<html lang="vi" manifest="offline.appcache">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
@@ -7,148 +7,323 @@
 <style>
 * { -webkit-box-sizing: border-box; box-sizing: border-box; }
 html, body { margin: 0; padding: 0; background: #fff; color: #000; font-family: Georgia, "Times New Roman", serif; }
+html { -webkit-text-size-adjust: 100%; }
+body { -webkit-tap-highlight-color: rgba(0,0,0,0); }
+a { color: #000; }
 .page { width: 100%; max-width: 760px; margin: 0 auto; padding: 12px 10px 24px; }
 h1 { margin: 4px 0 2px; text-align: center; font-size: 31px; font-weight: normal; letter-spacing: 2px; }
-.subtitle { text-align: center; margin: 0 0 14px; font-size: 16px; color: #000; }
-.section-title { margin: 16px 0 8px; padding-bottom: 4px; border-bottom: 2px solid #000; font-size: 18px; font-weight: bold; letter-spacing: 1px; }
-/* Two-column cards with inline-block (works in old Kindle browsers without CSS grid). */
-.grid { font-size: 0; }
-.card {
-  display: inline-block; vertical-align: top; width: 49%; margin: 0 2% 9px 0;
-  min-height: 74px; padding: 10px 8px; border: 2px solid #000; border-radius: 7px; -webkit-border-radius: 7px;
-  background: #fff; color: #000; text-decoration: none; text-align: center; -webkit-tap-highlight-color: rgba(0,0,0,0);
+.subtitle { text-align: center; margin: 0 0 12px; font-size: 17px; }
+.offline { margin: 0 0 12px; padding: 6px 8px; border: 1px solid #000; text-align: center; font-size: 15px; line-height: 1.35; }
+
+/* Find box: shown only when JavaScript runs (it starts hidden). */
+.find { display: none; margin: 0 0 6px; padding: 10px 8px; border: 2px solid #000; }
+.find label { display: block; font-size: 18px; font-weight: bold; margin-bottom: 6px; }
+.find-row { font-size: 0; white-space: nowrap; }
+.find input {
+  display: inline-block; vertical-align: top; width: 58%; height: 50px; margin: 0; padding: 6px 8px;
+  font-family: inherit; font-size: 21px; color: #000; background: #fff;
+  border: 2px solid #000; border-radius: 0; -webkit-appearance: none;
 }
-.grid .card:nth-child(2n) { margin-right: 0; }
-.card:active, .card:focus { background: #000; color: #fff; outline: none; }
+.find button {
+  display: inline-block; vertical-align: top; width: 20%; height: 50px; margin: 0 0 0 1%; padding: 0;
+  font-family: inherit; font-size: 19px; font-weight: bold; color: #000; background: #fff;
+  border: 2px solid #000; border-radius: 0; -webkit-appearance: none;
+}
+.find button:active { background: #000; color: #fff; }
+.found { min-height: 24px; margin-top: 6px; font-size: 18px; font-weight: bold; }
+
+.section-title { margin: 18px 0 8px; padding-bottom: 4px; border-bottom: 2px solid #000; font-size: 19px; font-weight: bold; letter-spacing: 1px; }
+.sec-en { font-size: 15px; font-weight: normal; letter-spacing: 0; }
+
+/* Two columns with inline-block (old Kindle browsers have no CSS grid or flexbox).
+   Equal margins on both sides, so hiding cards while filtering never breaks the rows. */
+.grid, .tocs { font-size: 0; margin: 0 -1%; }
+.card, .toc {
+  display: inline-block; vertical-align: top; width: 48%; margin: 0 1% 9px;
+  border: 2px solid #000; border-radius: 7px; -webkit-border-radius: 7px;
+  background: #fff; color: #000; text-decoration: none; text-align: center;
+}
+.card { min-height: 74px; padding: 10px 8px; }
+.toc { min-height: 60px; padding: 8px 6px; border-width: 3px; }
+.card:active, .card:focus, .toc:active, .toc:focus { background: #000; color: #fff; outline: none; }
 .name { display: block; font-size: 21px; line-height: 1.2; font-weight: bold; }
-.desc { display: block; margin-top: 5px; font-size: 15px; line-height: 1.25; color: #000; }
-.card:active .desc, .card:focus .desc { color: #fff; }
+.desc { display: block; margin-top: 5px; font-size: 15px; line-height: 1.25; }
+.tname { display: block; font-size: 19px; line-height: 1.2; font-weight: bold; }
+.tcount { display: block; margin-top: 4px; font-size: 15px; line-height: 1.2; }
+.card:active .desc, .card:focus .desc, .toc:active .tcount, .toc:focus .tcount { color: #fff; }
+.up { display: block; margin: 2px 0 0; padding: 12px 0; min-height: 44px; text-align: right; font-size: 17px; }
 .small-grid .card { min-height: 60px; }
 .small-grid .name { font-size: 18px; }
-.offline { margin: 0 0 12px; padding: 6px 8px; border: 1px solid #000; text-align: center; font-size: 15px; line-height: 1.35; }
-.footer { margin-top: 19px; padding-top: 10px; border-top: 2px solid #000; text-align: center; color: #000; font-size: 15px; line-height: 1.5; }
+.footer { margin-top: 19px; padding-top: 10px; border-top: 2px solid #000; text-align: center; font-size: 15px; line-height: 1.5; }
 @media (max-width: 480px) {
   .page { padding: 8px 6px 18px; }
   h1 { font-size: 27px; }
   .card { min-height: 66px; padding: 9px 5px; margin-bottom: 6px; }
   .name { font-size: 18px; }
-  .desc { font-size: 14px; }
+  .tname { font-size: 17px; }
+  .desc, .tcount { font-size: 14px; }
 }
 </style>
 </head>
 <body>
-<div class="page">
+<div class="page" id="top">
 <h1>KINDLE HOME</h1>
-<div class="subtitle">75 games &amp; puzzles for a simple Kindle browser</div>
+<div class="subtitle">75 game &amp; c&#226;u &#273;&#7889; &#183; 75 games &amp; puzzles</div>
 <div class="offline" id="offline">Offline: open this page once with Wi-Fi on to save the games.</div>
 
-<div class="section-title">TR&Ograve; CH&#416;I VI&#7878;T NAM</div>
-<div class="grid">
-<a class="card" href="oanquan.html"><span class="name">&Ocirc; &#258;n Quan</span><span class="desc">Vietnamese stone game</span></a>
-<a class="card" href="xiangqi.html"><span class="name">C&#7901; T&#432;&#7899;ng</span><span class="desc">Chinese chess</span></a>
-<a class="card" href="coup.html"><span class="name">C&#7901; &Uacute;p</span><span class="desc">Hidden Chinese chess</span></a>
-<a class="card" href="coganh.html"><span class="name">C&#7901; G&aacute;nh</span><span class="desc">Strategy board game</span></a>
-<a class="card" href="cohum.html"><span class="name">C&#7901; H&ugrave;m</span><span class="desc">H&ugrave;m vs Tr&acirc;u</span></a>
-<a class="card" href="tienlen.html"><span class="name">Ti&#7871;n L&ecirc;n</span><span class="desc">Card game vs 3 players</span></a>
-<a class="card" href="xidach.html"><span class="name">X&igrave; D&aacute;ch</span><span class="desc">Vietnamese Blackjack</span></a>
-<a class="card" href="baucua.html"><span class="name">B&#7847;u Cua</span><span class="desc">Dice betting game</span></a>
-<a class="card" href="loto.html"><span class="name">L&ocirc; T&ocirc;</span><span class="desc">Vietnamese bingo</span></a>
-<a class="card" href="cangua.html"><span class="name">C&#7901; C&aacute; Ng&#7921;a</span><span class="desc">Ludo</span></a>
-<a class="card" href="tamcuc.html"><span class="name">Tam C&uacute;c</span><span class="desc">Northern card game vs 3</span></a>
-<a class="card" href="bacay.html"><span class="name">Ba C&acirc;y</span><span class="desc">Three-card game vs dealer</span></a>
-<a class="card" href="maubinh.html"><span class="name">M&#7853;u Binh</span><span class="desc">Arrange 13 cards in 3 hands</span></a>
-<a class="card" href="xocdia.html"><span class="name">X&oacute;c &#272;&#297;a</span><span class="desc">Four-coin betting game</span></a>
-<a class="card" href="khoanhso.html"><span class="name">Khoanh S&#7889;</span><span class="desc">Find numbers in order</span></a>
+<form id="find" class="find" action="#" onsubmit="return false;">
+<label for="q">T&#236;m game theo t&#234;n / Find a game</label>
+<div class="find-row"><input id="q" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="vd: sudoku, c&#7901;, b&#224;i"><button id="go" type="submit">T&#236;m</button><button id="clear" type="button">X&#243;a</button></div>
+<div id="found" class="found"></div>
+</form>
+
+<div id="contents">
+<div class="section-title">M&#7908;C L&#7908;C <span class="sec-en">/ Contents</span></div>
+<div class="tocs">
+<a class="toc" href="#viet"><span class="tname">Tr&#242; ch&#417;i Vi&#7879;t Nam</span><span class="tcount">15 game &middot; Vietnamese games</span></a>
+<a class="toc" href="#co"><span class="tname">C&#7901; &amp; tr&#242; hai ng&#432;&#7901;i</span><span class="tcount">14 game &middot; Board games for two</span></a>
+<a class="toc" href="#bai"><span class="tname">B&#224;i m&#7897;t ng&#432;&#7901;i</span><span class="tcount">4 game &middot; Solitaire cards</span></a>
+<a class="toc" href="#so"><span class="tname">C&#226;u &#273;&#7889; &#273;i&#7873;n s&#7889;</span><span class="tcount">10 game &middot; Number puzzles</span></a>
+<a class="toc" href="#to"><span class="tname">C&#226;u &#273;&#7889; t&#244; &#244;</span><span class="tcount">12 game &middot; Shading puzzles</span></a>
+<a class="toc" href="#noi"><span class="tname">C&#226;u &#273;&#7889; n&#7889;i &amp; chia &#244;</span><span class="tcount">4 game &middot; Lines and regions</span></a>
+<a class="toc" href="#truot"><span class="tname">Tr&#432;&#7907;t, &#273;&#7849;y &amp; x&#7871;p</span><span class="tcount">10 game &middot; Sliding and classic puzzles</span></a>
+<a class="toc" href="#chu"><span class="tname">Ch&#7919; &amp; s&#7889;</span><span class="tcount">5 game &middot; Words and numbers</span></a>
+<a class="toc" href="#phieuluu"><span class="tname">Phi&#234;u l&#432;u</span><span class="tcount">1 game &middot; Adventure</span></a>
+</div>
 </div>
 
-<div class="section-title">C&#7900; &amp; BOARD GAMES</div>
+<div class="sec" id="viet">
+<div class="section-title">TR&#210; CH&#416;I VI&#7878;T NAM <span class="sec-en">/ Vietnamese games &middot; 15</span></div>
 <div class="grid">
-<a class="card" href="chess.html"><span class="name">C&#7901; Vua</span><span class="desc">Chess</span></a>
-<a class="card" href="covay.html"><span class="name">C&#7901; V&acirc;y</span><span class="desc">Go 9&times;9 / 13&times;13</span></a>
+<a class="card" href="oanquan.html" data-k="quan"><span class="name">&#212; &#258;n Quan</span><span class="desc">Vietnamese stone game</span></a>
+<a class="card" href="xiangqi.html" data-k="xiangqi"><span class="name">C&#7901; T&#432;&#7899;ng</span><span class="desc">Chinese chess</span></a>
+<a class="card" href="coup.html"><span class="name">C&#7901; &#218;p</span><span class="desc">Hidden Chinese chess</span></a>
+<a class="card" href="coganh.html"><span class="name">C&#7901; G&#225;nh</span><span class="desc">Strategy board game</span></a>
+<a class="card" href="cohum.html"><span class="name">C&#7901; H&#249;m</span><span class="desc">H&#249;m vs Tr&#226;u</span></a>
+<a class="card" href="cangua.html"><span class="name">C&#7901; C&#225; Ng&#7921;a</span><span class="desc">Ludo</span></a>
+<a class="card" href="tienlen.html" data-k="b&#224;i"><span class="name">Ti&#7871;n L&#234;n</span><span class="desc">Card game vs 3 players</span></a>
+<a class="card" href="tamcuc.html" data-k="b&#224;i"><span class="name">Tam C&#250;c</span><span class="desc">Northern card game vs 3</span></a>
+<a class="card" href="bacay.html" data-k="b&#224;i"><span class="name">Ba C&#226;y</span><span class="desc">Three-card game vs dealer</span></a>
+<a class="card" href="maubinh.html" data-k="b&#224;i"><span class="name">M&#7853;u Binh</span><span class="desc">Arrange 13 cards in 3 hands</span></a>
+<a class="card" href="xidach.html" data-k="b&#224;i"><span class="name">X&#236; D&#225;ch</span><span class="desc">Vietnamese Blackjack</span></a>
+<a class="card" href="baucua.html" data-k="x&#250;c x&#7855;c"><span class="name">B&#7847;u Cua</span><span class="desc">Dice betting game</span></a>
+<a class="card" href="xocdia.html" data-k="&#273;&#7891;ng xu"><span class="name">X&#243;c &#272;&#297;a</span><span class="desc">Four-coin betting game</span></a>
+<a class="card" href="loto.html"><span class="name">L&#244; T&#244;</span><span class="desc">Vietnamese bingo</span></a>
+<a class="card" href="khoanhso.html"><span class="name">Khoanh S&#7889;</span><span class="desc">Find numbers in order</span></a>
+</div>
+<a class="up" href="#top">&uarr; L&#234;n m&#7909;c l&#7909;c</a>
+</div>
+
+<div class="sec" id="co">
+<div class="section-title">C&#7900; &amp; TR&#210; HAI NG&#431;&#7900;I <span class="sec-en">/ Board games for two &middot; 14</span></div>
+<div class="grid">
+<a class="card" href="chess.html" data-k="c&#7901; vua"><span class="name">C&#7901; Vua</span><span class="desc">Chess</span></a>
+<a class="card" href="covay.html"><span class="name">C&#7901; V&#226;y</span><span class="desc">Go 9&#215;9 / 13&#215;13</span></a>
 <a class="card" href="codam.html"><span class="name">C&#7901; &#272;am</span><span class="desc">Checkers</span></a>
 <a class="card" href="reversi.html"><span class="name">C&#7901; L&#7853;t</span><span class="desc">Reversi / Othello</span></a>
 <a class="card" href="caro.html"><span class="name">Caro</span><span class="desc">Five in a row</span></a>
-<a class="card" href="coixay.html"><span class="name">C&#7901; C&#7889;i Xay</span><span class="desc">Nine Men's Morris</span></a>
-<a class="card" href="connect4.html"><span class="name">B&#7889;n Li&ecirc;n Ti&#7871;p</span><span class="desc">Connect Four</span></a>
-<a class="card" href="uttt.html"><span class="name">Ultimate X-O</span><span class="desc">Tic-tac-toe &times; 9</span></a>
-<a class="card" href="haichien.html"><span class="name">H&#7843;i Chi&#7871;n</span><span class="desc">Battleship</span></a>
-<a class="card" href="noio.html"><span class="name">N&#7889;i &Ocirc;</span><span class="desc">Dots &amp; Boxes</span></a>
-<a class="card" href="dotpha.html"><span class="name">&#272;&#7897;t Ph&aacute;</span><span class="desc">Breakthrough</span></a>
-<a class="card" href="xucxac.html"><span class="name">X&uacute;c X&#7855;c</span><span class="desc">Five-dice scoring game</span></a>
+<a class="card" href="coixay.html"><span class="name">C&#7901; C&#7889;i Xay</span><span class="desc">Nine Men&#x27;s Morris</span></a>
+<a class="card" href="connect4.html"><span class="name">B&#7889;n Li&#234;n Ti&#7871;p</span><span class="desc">Connect Four</span></a>
+<a class="card" href="uttt.html"><span class="name">Ultimate X-O</span><span class="desc">Tic-tac-toe &#215; 9</span></a>
 <a class="card" href="hex.html"><span class="name">Hex</span><span class="desc">Join your two edges</span></a>
 <a class="card" href="hasami.html"><span class="name">Hasami Shogi</span><span class="desc">Japanese sandwich-capture game</span></a>
+<a class="card" href="dotpha.html"><span class="name">&#272;&#7897;t Ph&#225;</span><span class="desc">Breakthrough</span></a>
+<a class="card" href="haichien.html"><span class="name">H&#7843;i Chi&#7871;n</span><span class="desc">Battleship</span></a>
+<a class="card" href="noio.html"><span class="name">N&#7889;i &#212;</span><span class="desc">Dots &amp; Boxes</span></a>
+<a class="card" href="xucxac.html" data-k="dice"><span class="name">X&#250;c X&#7855;c</span><span class="desc">Five-dice scoring game</span></a>
+</div>
+<a class="up" href="#top">&uarr; L&#234;n m&#7909;c l&#7909;c</a>
 </div>
 
-<div class="section-title">B&Agrave;I &amp; CARDS</div>
+<div class="sec" id="bai">
+<div class="section-title">B&#192;I M&#7896;T NG&#431;&#7900;I <span class="sec-en">/ Solitaire cards &middot; 4</span></div>
 <div class="grid">
-<a class="card" href="solitaire.html"><span class="name">X&#7871;p B&agrave;i</span><span class="desc">Solitaire</span></a>
-<a class="card" href="freecell.html"><span class="name">FreeCell</span><span class="desc">All cards face up</span></a>
-<a class="card" href="lathinh.html"><span class="name">L&#7853;t H&igrave;nh</span><span class="desc">Memory pairs</span></a>
-<a class="card" href="kimtuthap.html"><span class="name">Kim T&#7921; Th&aacute;p</span><span class="desc">Pyramid solitaire</span></a>
+<a class="card" href="solitaire.html" data-k="b&#224;i"><span class="name">X&#7871;p B&#224;i</span><span class="desc">Solitaire</span></a>
+<a class="card" href="freecell.html" data-k="b&#224;i"><span class="name">FreeCell</span><span class="desc">All cards face up</span></a>
+<a class="card" href="kimtuthap.html" data-k="b&#224;i"><span class="name">Kim T&#7921; Th&#225;p</span><span class="desc">Pyramid solitaire</span></a>
+<a class="card" href="lathinh.html" data-k="b&#224;i"><span class="name">L&#7853;t H&#236;nh</span><span class="desc">Memory pairs</span></a>
+</div>
+<a class="up" href="#top">&uarr; L&#234;n m&#7909;c l&#7909;c</a>
 </div>
 
-<div class="section-title">&#272;&#7888; &amp; PUZZLES</div>
+<div class="sec" id="so">
+<div class="section-title">C&#194;U &#272;&#7888; &#272;I&#7872;N S&#7888; <span class="sec-en">/ Number puzzles &middot; 10</span></div>
 <div class="grid">
-<a class="card" href="hoadungdao.html"><span class="name">Hoa Dung &#272;&#7841;o</span><span class="desc">Klotski sliding blocks</span></a>
 <a class="card" href="sudoku.html"><span class="name">Sudoku</span><span class="desc">Number puzzle</span></a>
 <a class="card" href="killer.html"><span class="name">Killer Sudoku</span><span class="desc">Sudoku with sums</span></a>
 <a class="card" href="kenken.html"><span class="name">KenKen</span><span class="desc">Maths cages</span></a>
 <a class="card" href="futoshiki.html"><span class="name">Futoshiki</span><span class="desc">Greater / less than</span></a>
 <a class="card" href="skyscrapers.html"><span class="name">Skyscrapers</span><span class="desc">Count the buildings</span></a>
+<a class="card" href="kakuro.html"><span class="name">Kakuro</span><span class="desc">Cross sums</span></a>
+<a class="card" href="suguru.html"><span class="name">Suguru</span><span class="desc">Number regions</span></a>
+<a class="card" href="ripple.html"><span class="name">Ripple Effect</span><span class="desc">Numbers in rooms, spaced apart</span></a>
+<a class="card" href="fillomino.html"><span class="name">Fillomino</span><span class="desc">Fill number groups</span></a>
 <a class="card" href="takuzu.html"><span class="name">Takuzu</span><span class="desc">Binary 0/1 puzzle</span></a>
+</div>
+<a class="up" href="#top">&uarr; L&#234;n m&#7909;c l&#7909;c</a>
+</div>
+
+<div class="sec" id="to">
+<div class="section-title">C&#194;U &#272;&#7888; T&#212; &#212; <span class="sec-en">/ Shading puzzles &middot; 12</span></div>
+<div class="grid">
 <a class="card" href="nonogram.html"><span class="name">Nonogram</span><span class="desc">Picture logic puzzle</span></a>
+<a class="card" href="mosaic.html"><span class="name">Mosaic</span><span class="desc">Shade by the numbers</span></a>
 <a class="card" href="starbattle.html"><span class="name">Star Battle</span><span class="desc">Place the stars</span></a>
 <a class="card" href="akari.html"><span class="name">Akari</span><span class="desc">Light up</span></a>
+<a class="card" href="tents.html"><span class="name">Tents</span><span class="desc">A tent beside every tree</span></a>
+<a class="card" href="aquarium.html"><span class="name">Aquarium</span><span class="desc">Fill the tanks with water</span></a>
 <a class="card" href="norinori.html"><span class="name">Norinori</span><span class="desc">Shade the dominoes</span></a>
 <a class="card" href="lits.html"><span class="name">LITS</span><span class="desc">Shade the tetrominoes</span></a>
+<a class="card" href="hitori.html"><span class="name">Hitori</span><span class="desc">Shade the repeats</span></a>
 <a class="card" href="kurodoko.html"><span class="name">Kurodoko</span><span class="desc">Numbers count the view</span></a>
-<a class="card" href="suguru.html"><span class="name">Suguru</span><span class="desc">Number regions</span></a>
-<a class="card" href="noidao.html"><span class="name">N&#7889;i &#272;&#7843;o</span><span class="desc">Bridges between islands</span></a>
 <a class="card" href="heyawake.html"><span class="name">Heyawake</span><span class="desc">Shade squares in the rooms</span></a>
-<a class="card" href="ripple.html"><span class="name">Ripple Effect</span><span class="desc">Numbers in rooms, spaced apart</span></a>
+<a class="card" href="nurikabe.html"><span class="name">Nurikabe</span><span class="desc">Islands and sea</span></a>
+</div>
+<a class="up" href="#top">&uarr; L&#234;n m&#7909;c l&#7909;c</a>
+</div>
+
+<div class="sec" id="noi">
+<div class="section-title">C&#194;U &#272;&#7888; N&#7888;I &amp; CHIA &#212; <span class="sec-en">/ Lines and regions &middot; 4</span></div>
+<div class="grid">
+<a class="card" href="noidao.html"><span class="name">N&#7889;i &#272;&#7843;o</span><span class="desc">Bridges between islands</span></a>
 <a class="card" href="numberlink.html"><span class="name">Numberlink</span><span class="desc">Join the number pairs</span></a>
 <a class="card" href="masyu.html"><span class="name">Masyu</span><span class="desc">Loop through the pearls</span></a>
-<a class="card" href="hitori.html"><span class="name">Hitori</span><span class="desc">Shade the repeats</span></a>
 <a class="card" href="shikaku.html"><span class="name">Shikaku</span><span class="desc">Cut into rectangles</span></a>
-<a class="card" href="nurikabe.html"><span class="name">Nurikabe</span><span class="desc">Islands and sea</span></a>
-<a class="card" href="fillomino.html"><span class="name">Fillomino</span><span class="desc">Fill number groups</span></a>
-<a class="card" href="kakuro.html"><span class="name">Kakuro</span><span class="desc">Cross sums</span></a>
-<a class="card" href="tents.html"><span class="name">Tents</span><span class="desc">A tent beside every tree</span></a>
-<a class="card" href="mosaic.html"><span class="name">Mosaic</span><span class="desc">Shade by the numbers</span></a>
-<a class="card" href="aquarium.html"><span class="name">Aquarium</span><span class="desc">Fill the tanks with water</span></a>
-<a class="card" href="minesweeper.html"><span class="name">D&ograve; M&igrave;n</span><span class="desc">Minesweeper</span></a>
-<a class="card" href="noihinh.html"><span class="name">N&#7889;i H&igrave;nh</span><span class="desc">Onet-style matching</span></a>
-<a class="card" href="dayhop.html"><span class="name">&#272;&#7849;y H&#7897;p</span><span class="desc">Sokoban</span></a>
-<a class="card" href="mecung.html"><span class="name">M&ecirc; Cung</span><span class="desc">Maze</span></a>
+</div>
+<a class="up" href="#top">&uarr; L&#234;n m&#7909;c l&#7909;c</a>
+</div>
+
+<div class="sec" id="truot">
+<div class="section-title">TR&#431;&#7906;T, &#272;&#7848;Y &amp; X&#7870;P <span class="sec-en">/ Sliding and classic puzzles &middot; 10</span></div>
+<div class="grid">
+<a class="card" href="hoadungdao.html"><span class="name">Hoa Dung &#272;&#7841;o</span><span class="desc">Klotski sliding blocks</span></a>
 <a class="card" href="xepso.html"><span class="name">X&#7871;p S&#7889;</span><span class="desc">Sliding 15-puzzle</span></a>
-<a class="card" href="tatden.html"><span class="name">T&#7855;t &#272;&egrave;n</span><span class="desc">Lights Out</span></a>
-<a class="card" href="nhayco.html"><span class="name">Nh&#7843;y Qu&acirc;n</span><span class="desc">Peg Solitaire</span></a>
-<a class="card" href="thaphanoi.html"><span class="name">Th&aacute;p H&agrave; N&#7897;i</span><span class="desc">Tower of Hanoi</span></a>
+<a class="card" href="dayhop.html"><span class="name">&#272;&#7849;y H&#7897;p</span><span class="desc">Sokoban</span></a>
+<a class="card" href="thaphanoi.html"><span class="name">Th&#225;p H&#224; N&#7897;i</span><span class="desc">Tower of Hanoi</span></a>
+<a class="card" href="nhayco.html"><span class="name">Nh&#7843;y Qu&#226;n</span><span class="desc">Peg Solitaire</span></a>
+<a class="card" href="tatden.html"><span class="name">T&#7855;t &#272;&#232;n</span><span class="desc">Lights Out</span></a>
 <a class="card" href="2048.html"><span class="name">2048</span><span class="desc">Slide &amp; merge tiles</span></a>
+<a class="card" href="minesweeper.html" data-k="m&#236;n"><span class="name">D&#242; M&#236;n</span><span class="desc">Minesweeper</span></a>
+<a class="card" href="noihinh.html"><span class="name">N&#7889;i H&#236;nh</span><span class="desc">Onet-style matching</span></a>
+<a class="card" href="mecung.html"><span class="name">M&#234; Cung</span><span class="desc">Maze</span></a>
+</div>
+<a class="up" href="#top">&uarr; L&#234;n m&#7909;c l&#7909;c</a>
 </div>
 
-<div class="section-title">PHI&Ecirc;U L&#431;U / ADVENTURE</div>
+<div class="sec" id="chu">
+<div class="section-title">CH&#7918; &amp; S&#7888; <span class="sec-en">/ Words and numbers &middot; 5</span></div>
 <div class="grid">
-<a class="card" href="hanhtrinh.html"><span class="name">H&agrave;nh Tr&igrave;nh</span><span class="desc">Brick-grid adventure</span></a>
+<a class="card" href="doanchu.html"><span class="name">&#272;o&#225;n Ch&#7919;</span><span class="desc">Hangman</span></a>
+<a class="card" href="timchu.html"><span class="name">T&#236;m Ch&#7919;</span><span class="desc">Word search</span></a>
+<a class="card" href="doanma.html"><span class="name">&#272;o&#225;n M&#227;</span><span class="desc">Mastermind</span></a>
+<a class="card" href="tinhnham.html"><span class="name">T&#237;nh Nh&#7849;m</span><span class="desc">Mental maths</span></a>
+<a class="card" href="tinh24.html"><span class="name">T&#237;nh 24</span><span class="desc">Make 24 from four numbers</span></a>
+</div>
+<a class="up" href="#top">&uarr; L&#234;n m&#7909;c l&#7909;c</a>
 </div>
 
-<div class="section-title">CH&#7918; &amp; S&#7888; / WORDS &amp; NUMBERS</div>
+<div class="sec" id="phieuluu">
+<div class="section-title">PHI&#202;U L&#431;U <span class="sec-en">/ Adventure &middot; 1</span></div>
 <div class="grid">
-<a class="card" href="doanchu.html"><span class="name">&#272;o&aacute;n Ch&#7919;</span><span class="desc">Hangman</span></a>
-<a class="card" href="timchu.html"><span class="name">T&igrave;m Ch&#7919;</span><span class="desc">Word search</span></a>
-<a class="card" href="doanma.html"><span class="name">&#272;o&aacute;n M&atilde;</span><span class="desc">Mastermind</span></a>
-<a class="card" href="tinhnham.html"><span class="name">T&iacute;nh Nh&#7849;m</span><span class="desc">Mental maths</span></a>
-<a class="card" href="tinh24.html"><span class="name">T&iacute;nh 24</span><span class="desc">Make 24 from four numbers</span></a>
+<a class="card" href="hanhtrinh.html"><span class="name">H&#224;nh Tr&#236;nh</span><span class="desc">Brick-grid adventure</span></a>
+</div>
+<a class="up" href="#top">&uarr; L&#234;n m&#7909;c l&#7909;c</a>
 </div>
 
+<div class="sec" id="links">
 <div class="section-title">QUICK LINKS</div>
 <div class="grid small-grid">
 <a class="card" href="https://github.com/tuongphanbase/kindle"><span class="name">GitHub</span><span class="desc">This repository</span></a>
 <a class="card" href="index.html"><span class="name">Refresh Home</span><span class="desc">Reload this page</span></a>
 </div>
+</div>
 
 <div class="footer">Built for a simple Kindle browser.<br>No frameworks &middot; no external fonts &middot; no animation.<br>Games save automatically.<br>Once the line at the top says &ldquo;Offline: ready&rdquo;, bookmark this page: the games then open without Wi-Fi.</div>
 </div>
+<script>
+/* Find box. Plain ES5 for old Kindle browsers (className and onX handlers only).
+   KH.fold drops Vietnamese accents, so "co" finds "C\u1edd" and "dap" finds "\u0110\u00e1p". */
+var KH = (function () {
+  var FROM = '\u00e0\u00e1\u1ea3\u00e3\u1ea1\u0103\u1eb1\u1eaf\u1eb3\u1eb5\u1eb7\u00e2\u1ea7\u1ea5\u1ea9\u1eab\u1ead\u00e8\u00e9\u1ebb\u1ebd\u1eb9\u00ea\u1ec1\u1ebf\u1ec3\u1ec5\u1ec7\u00ec\u00ed\u1ec9\u0129\u1ecb\u00f2\u00f3\u1ecf\u00f5\u1ecd\u00f4\u1ed3\u1ed1\u1ed5\u1ed7\u1ed9\u01a1\u1edd\u1edb\u1edf\u1ee1\u1ee3\u00f9\u00fa\u1ee7\u0169\u1ee5\u01b0\u1eeb\u1ee9\u1eed\u1eef\u1ef1\u1ef3\u00fd\u1ef7\u1ef9\u1ef5\u0111', TO = 'aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd';
+  function fold(s) {
+    s = String(s).toLowerCase().replace(/[\u0300-\u036f]/g, '');
+    var r = '', i, c, k;
+    for (i = 0; i < s.length; i++) {
+      c = s.charAt(i);
+      k = FROM.indexOf(c);
+      r += k < 0 ? c : TO.charAt(k);
+    }
+    return r;
+  }
+  function trim(s) { return String(s).replace(/^\s+|\s+$/g, ''); }
+  function matches(text, query) {
+    var q = trim(fold(query)), t, words, i;
+    if (!q) return true;
+    t = fold(text);
+    words = q.split(/\s+/);
+    for (i = 0; i < words.length; i++) {
+      if (t.indexOf(words[i]) < 0) return false;
+    }
+    return true;
+  }
+  return { fold: fold, trim: trim, matches: matches };
+})();
+
+if (typeof document !== 'undefined' && document.getElementById) (function () {
+  var form = document.getElementById('find'), q = document.getElementById('q');
+  var found = document.getElementById('found'), contents = document.getElementById('contents');
+  if (!form || !q) return;
+  var secs = [], divs = document.getElementsByTagName('div'), i, j, links, cards, el, title, inner;
+  for (i = 0; i < divs.length; i++) {
+    if (divs[i].className !== 'sec' || divs[i].id === 'links') continue;
+    /* The section's own title counts too, so "bai" finds the whole card section. */
+    title = '';
+    inner = divs[i].getElementsByTagName('div');
+    for (j = 0; j < inner.length; j++) {
+      if (inner[j].className === 'section-title') { title = String(inner[j].innerText || inner[j].textContent || '').replace(/[0-9]+/g, ''); break; }
+    }
+    links = divs[i].getElementsByTagName('a');
+    cards = [];
+    for (j = 0; j < links.length; j++) {
+      el = links[j];
+      if (el.className !== 'card') continue;
+      cards.push({ el: el, text: (el.innerText || el.textContent || '') + ' ' + (el.getAttribute('data-k') || '') + ' ' +
+        el.getAttribute('href').replace('.html', '') + ' ' + title });
+    }
+    secs.push({ el: divs[i], cards: cards });
+  }
+  var quick = document.getElementById('links'), timer = null, last = null;
+  function run() {
+    var v = q.value, on = KH.trim(v) !== '', n = 0, shown, s, c;
+    timer = null;
+    if (v === last) return;
+    last = v;
+    for (s = 0; s < secs.length; s++) {
+      shown = 0;
+      for (c = 0; c < secs[s].cards.length; c++) {
+        if (KH.matches(secs[s].cards[c].text, v)) { secs[s].cards[c].el.style.display = ''; shown++; }
+        else secs[s].cards[c].el.style.display = 'none';
+      }
+      secs[s].el.style.display = shown ? '' : 'none';
+      n += shown;
+    }
+    contents.style.display = on ? 'none' : '';
+    if (quick) quick.style.display = on ? 'none' : '';
+    found.innerHTML = !on ? '' : (n ? 'Th\u1ea5y ' + n + ' game' : 'Kh\u00f4ng th\u1ea5y game n\u00e0o. Th\u1eed t\u1eeb kh\u00e1c.');
+  }
+  function later() {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(run, 400);
+  }
+  q.onkeyup = later;
+  q.oninput = later;
+  q.onchange = run;
+  form.onsubmit = function () { run(); if (q.blur) q.blur(); return false; };
+  document.getElementById('clear').onclick = function () { q.value = ''; run(); return false; };
+  form.style.display = 'block';
+  run();
+})();
+</script>
 <script src="offline.js"></script>
 </body>
 </html>

@@ -68,7 +68,13 @@ A "Kindle Home" page of light games for the Kindle web browser (and any other e-
 - **Hasami Shogi**: Japanese "sandwich chess" on a 9×9 board (rook moves, sandwich and corner captures; win by capturing all or leading by 3), against the computer or a friend
 - **Hành Trình**: a turn-based adventure on a brick-game grid; walk through nine areas of woods, river, marsh and hills to bring three seeds home
 
-It's plain HTML, CSS and ES5 JavaScript with no build step and no external requests. Boards are HTML tables, not canvas, so they work in the Kindle's basic browser. The pages are made for e-ink: only black, white and one light grey (always under black text), buttons at least 44 px, no animations or transitions, and no tap highlight flashes. Hành Trình is the one page that uses five greys (#fff, #bbb, #888, #444, #000), each tile with its own shape as well, since e-ink shows 16 grey levels and five well-spaced ones stay easy to tell apart. Ô Ăn Quan sows step by step by default, with a hand dropping one stone per cell; Instant is an option for fewer screen redraws. Games save in `localStorage`, and chess and Chinese chess show a move log.
+It's plain HTML, CSS and ES5 JavaScript with no build step and no external requests. Boards are HTML tables, not canvas, so they work in the Kindle's basic browser. The pages are made for e-ink: only black, white and one light grey (always under black text), buttons at least 44 px, no animations or transitions, and no tap highlight flashes. Hành Trình uses the same three shades and gives each tile its own shape, so the map stays easy to read. Ô Ăn Quan sows step by step by default, with a hand dropping one stone per cell; Instant is an option for fewer screen redraws. Games save in `localStorage`, and chess and Chinese chess show a move log.
+
+## Home page
+
+`index.html` sorts the games into nine groups: Vietnamese games, board games for two, solitaire cards, number puzzles, shading puzzles, lines and regions, sliding and classic puzzles, words and numbers, and adventure. A contents list at the top jumps to each group, and each group has a link back to it. When JavaScript runs, a find box above the contents filters the games by name as you type; it ignores Vietnamese accents, so `co tuong` finds Cờ Tướng and `bai` finds the card games. Without JavaScript the box stays hidden and the groups still work.
+
+When you add a game, add its card to the right group in `index.html`, raise that group's count in the contents list and the total in the subtitle, then run `node tools/build-offline.js`; `test/index.test.js` fails until every game page is listed exactly once.
 
 ## Offline play
 
@@ -85,7 +91,7 @@ Open the home page once with Wi-Fi on and wait until its top line says **Offline
 - **Ô Ăn Quan must look like the real game.** Do not put numbers or counts on the board: every stone is drawn as a
   pebble lying in its cell, and the Quan is one big stone. In Step by step (the default) a clearly drawn hand
   carries the stones in its palm and drops them one per cell.
-- **E-ink first.** Only black, white and one light grey (#bbb, always under black text); Hành Trình is the one exception, as above. No gradients, animations or
+- **E-ink first.** Only black, white and one light grey (#bbb, always under black text), on every page including Hành Trình. No gradients, animations or
   transitions, and buttons at least 44 px.
 
 ## Put it online (GitHub Pages)
@@ -99,8 +105,8 @@ Open `index.html` in a browser, or run `python3 -m http.server` and visit `http:
 
 ## Tests
 
-The puzzle banks and the Hasami Shogi rules have tests (Node 18+, no dependencies):
+The home page, the puzzle banks and the Hasami Shogi rules have tests (Node 18+, no dependencies):
 
-    node --test test/*.test.js
+    node --test "test/*.test.js"
 
 `node tools/gen-<name>.js --write` rebuilds the Ripple Effect, Numberlink or Masyu bank.
