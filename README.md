@@ -57,15 +57,26 @@ A "Kindle Home" page of light games for the Kindle web browser (and any other e-
 - **Shikaku**: cut the grid into rectangles, 6×6 to 10×10, each puzzle with one answer
 - **Hex**: join your two edges, on 7×7, 9×9 or 11×11 boards, against the computer (three levels) or a friend
 - **Tính 24**: make 24 from four numbers with + − × ÷, three levels, every hand solvable
+- **Nurikabe**, **Fillomino** and **Kakuro**: Japanese logic puzzles, each with exactly one solution
+- **Heyawake**: shade squares so each numbered room has its count, black squares never touch, white stays joined and no white line spans three rooms
+- **Ripple Effect**, **Numberlink** and **Masyu**: Japanese logic puzzles (6×6 to 10×10, 5×5 to 9×9 and 6×6 to 10×10), each with exactly one solution
+- **Hasami Shogi**: Japanese "sandwich chess" on a 9×9 board (rook moves, sandwich and corner captures; win by capturing all or leading by 3), against the computer or a friend
 
 It's plain HTML, CSS and ES5 JavaScript with no build step and no external requests. Boards are HTML tables, not canvas, so they work in the Kindle's basic browser. The pages are made for e-ink: only black, white and one light grey (always under black text), buttons at least 44 px, no animations or transitions, and no tap highlight flashes. Ô Ăn Quan plays moves instantly by default (step-by-step sowing is an option) to avoid many screen redraws. Games save in `localStorage`, and chess and Chinese chess show a move log.
 
 ## Put it online (GitHub Pages)
 
-1. Merge this branch into `main`.
-2. Open **Settings → Pages** in the repository, choose **Deploy from a branch**, then pick `main` and `/ (root)`.
-3. Open `https://<your-username>.github.io/kindle/` in the Kindle browser and bookmark it.
+1. Open **Settings → Pages** in the repository, choose **Deploy from a branch**, then pick `main` and `/ (root)`.
+2. Open `https://<your-username>.github.io/kindle/` in the Kindle browser and bookmark it.
 
 ## Run locally
 
 Open `index.html` in a browser, or run `python3 -m http.server` and visit `http://localhost:8000`.
+
+## Tests
+
+The puzzle banks and the Hasami Shogi rules have tests (Node 18+, no dependencies):
+
+    node --test test/*.test.js
+
+`node tools/gen-<name>.js --write` rebuilds the Ripple Effect, Numberlink or Masyu bank.
