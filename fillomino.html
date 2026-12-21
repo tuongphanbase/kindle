@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html manifest="offline.appcache">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
@@ -375,5 +375,6 @@ numbers. Every puzzle has exactly one solution. Your puzzle is saved automatical
   if (!g || String(g.n) !== size) fresh(); else render();
 })();
 </script>
+<script src="offline.js"></script>
 </body>
 </html>

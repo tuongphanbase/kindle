@@ -70,6 +70,16 @@ A "Kindle Home" page of light games for the Kindle web browser (and any other e-
 
 It's plain HTML, CSS and ES5 JavaScript with no build step and no external requests. Boards are HTML tables, not canvas, so they work in the Kindle's basic browser. The pages are made for e-ink: only black, white and one light grey (always under black text), buttons at least 44 px, no animations or transitions, and no tap highlight flashes. Hành Trình is the one page that uses five greys (#fff, #bbb, #888, #444, #000), each tile with its own shape as well, since e-ink shows 16 grey levels and five well-spaced ones stay easy to tell apart. Ô Ăn Quan sows step by step by default, with a hand dropping one stone per cell; Instant is an option for fewer screen redraws. Games save in `localStorage`, and chess and Chinese chess show a move log.
 
+## Offline play
+
+Open the home page once with Wi-Fi on and wait until its top line says **Offline: ready**, then bookmark it. After that every game opens with no connection, and your saved games stay as they are.
+
+- Newer browsers (including the newer Chromium-based Kindle browser) keep the files with a service worker, `sw.js`.
+- Older WebKit browsers (the older Kindle Experimental Browser) use the HTML application cache, `offline.appcache`, named in each page's `<html manifest>`. Browsers that have dropped it ignore it.
+- `offline.js`, loaded at the end of every page, starts whichever one the browser has and shows the state on the home page. A new version is picked up on the next visit with a connection; game pages never reload by themselves.
+
+**After adding or changing any page, script or style sheet, run `node tools/build-offline.js`.** It adds the manifest and `offline.js` to new pages and rewrites the file list and version in `offline.appcache` and `sw.js`. `test/offline.test.js` fails until it has been run.
+
 ## Design rules (please keep)
 
 - **Ô Ăn Quan must look like the real game.** Do not put numbers or counts on the board: every stone is drawn as a

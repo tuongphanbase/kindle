@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html manifest="offline.appcache">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
@@ -285,5 +285,6 @@ it. Rectangles that break the rule are shaded grey. Every puzzle has exactly one
   if (g && String(g.n) === size) render(); else newPuzzle();
 })();
 </script>
+<script src="offline.js"></script>
 </body>
 </html>
