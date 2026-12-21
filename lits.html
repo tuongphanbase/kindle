@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Kindle LITS</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .lt { border-collapse: collapse; margin: 0 auto; }
+  .lt td { padding: 0; background: #fff; }
+  .lt .in { position: relative; }
+  .lt .blk { position: absolute; background: #000; }
+  .lt .mk { position: absolute; background: #000; border-radius: 50%; -webkit-border-radius: 50%; }
+  .lt .bad { background: #bbb; }
+</style>
+</head>
+<body>
+<div class="top"><a href="index.html">&larr; Home</a><span class="title">LITS</span></div>
+<div class="controls" id="levels"><button data-v="6">6&times;6</button><button data-v="8">8&times;8</button><button data-v="10">10&times;10</button></div>
+<div id="status" class="status"></div>
+<div id="board"></div>
+<div class="controls"><button id="undoBtn">Undo</button><button id="clearBtn">Clear</button><button id="newBtn">New Puzzle</button></div>
+<p class="help">Shade exactly four squares in every thick-outlined region, joined side by side into an L, I, T or S
+shape (turned or flipped shapes count as the same). Two equal shapes may not touch side by side across a thick
+border. All shaded squares must join up into one group, and no 2&times;2 block may be fully shaded. Tap a square to
+cycle: empty &rarr; shaded &rarr; small dot (your note: not shaded) &rarr; empty. A fully shaded 2&times;2 block, or
+more than four shaded squares in one region, turns grey. Every puzzle has exactly one solution.</p>
+<script src="common.js"></script>
+<script src="puzzle.js"></script>
+<script>
+(function () {
+  var KEY = 'kg-lits';
+  /* Puzzle bank, made and checked offline (exactly one solution each). Puzzles split by spaces. One letter per
+     square: its region, upper case where the square is shaded in the solution. */
+  var BANK = {"6":"eEEEccDDdEeCbDDeCCbbBBCbbAbBcbAAABbb bBBBaACCbBAAcCCffAFFfffDFfEffDFEEEDD CcbDDDCbbDbbCCBBBBecAeEbeAAAEbeeeeEE bbBbbAccBAAAEcBdDaEcBbDDECCCcDEeeCdd aaBcccaBBcDcABccDcAbcDDcAbCCccACCccc cDDDDecCcdBeCCCBBEFfcBbEFccAaEFFAAAE CCEEEECdddddCdbBBDAAbBaDaAABaDaaaaaD EEcbbbdEcCCbDEcaCbDeAACbDAAaabDaBBBB EEECCcedEaCCDDeacBaDeAcBaDAAABaaabbB BBBBbbabAdDbaAAADbaCddDbaCdbDbaCCbbb AbBBBbAABcCbAdccCedDDDCeeDecCeEEEEee bbBeEEbABBbEbAcBdEAACbdDacCCDDaaaCdD aaCCCCDaAbbbDDAAAbeDbBabEdBBBbEEEebb bbAaBbbbABBBbAAbcCbbbbbCDDDDCCcccccc CCaaaacCCAAaDDccAaDccBAaDcBBaaccBaaa eCCCCceAcaacEAAaaaEeABBBEddBddEdDDDD CcDDEECDDbbECccBeECcABBfAAAaBfffFFFF EdDDDDEeBbbbEBBBAaEbeeAaeeeAAaCCCCaa aaAAAaaBAdDaaBaaDaaBadDaaBbCDacCCCdd DaAAAaDDAaBaDccBBadEcBcaEECCCaEcCaaa dAAAeedAaBeeDaBBCeDDBcCeDdbCCeEEEEee CCCFFFbbCcFeDBBccEDdBBaEDabAaEDaAAAE aaaaBBDDDaBbcDcABECCCAbECacAbEaaaAbE EEEaaaEdBBBaeDbBaaDDbAaCaDAACCaaAaaC DaAAaEDDAeEEDaAecEaaBbCCbBBCCbbbBbbb beEEEEBCCedeBbCCDeBdddDeBAAdDDbbAAaa aAaEEECAAEaaCbAaaaCbBBBaCbDdBadDDDaa CCBaaaCeBBaaCeeBAacEddAAEEDaAdEdDDDd bbbAAabbAAcaDbBcCaDBBBCCDbEbbCDbEEEc EEeeebEaAAAbEeAbbbDbBBBBDDCbccDcCCCc",
+    "8":"HHHiiiIIHeEGGGbIeEEddGbIeEddFabBeDDFFABBeDfFaAbBeDCCCAAceeeCcccc ccccccDceEEcCcDcFeEECDDcFFFfCcccGgHHCaccGHHaAAAcGhhBBcAcGhBBcccc HHHCCceebHbCcccebhBCEEEEbBBceeeGDdBaffGGDAAaFfGiDdAFFFgIDdAaaIII dDdFFFaadDDFaaaaddDfaEEEdhAAAabEdHAbBBBBdHabCccbdHCCCGGbhHhhhgGG HaaaccccHHaaAAAcHdaBBiACDDBBbIfCDeiIIIfCDEffFifCdEEFFFfGddEggGGG aaaAeeEEGGGAAadEGaaAbaDEaaCBBDDeHaCcBdDdHcCbBbFdHHCbbFFdfffffFdd GGgFddEEGfFFdcEcGgFddcEcDDDDccCcdBcccaCCdBccAACcbBBAAhHcbhhhHHHc IiigGGHHIggGGggHIgDdEggHIDDcEEggiiDcEgggCCCCAAAgFbbbBbAgFFFBBBgg gGGGGggghhhhFFFgEEEHHhFgaEbbHHCgAAbBhcCgiAABBBCgIaddDdCcIIIDDDdd IIIIiFddiEeeFFddiEeCdFddEECCDDDDHhCbBbbdHAABBdddHhAbBbGdHhAbGGGd eeeeeeeedDDDDccEdfffCCEEdFBBcCeEdFbBBCeHdFFbAccHffGGAccHfGGaAAcH eIIIGgHHeIibGGHdEEEBGgHdjEbBghhDJebBdDDDJFFBAadCJjFbAACCJjFbbAaC gGGGGIIIeeeeEieIFFFFEEEicccceeDiCccccDDHCAAcBDdHCcAABddHCbbbBBhH eeEfFFFceGEEefFcGGaEDDDciGacdDdcIgAccCdcIgAbBCCCIAABBcHcIbbBbHHH aaaaAaCdaaFbACCdFFFbAaCDEefBAaaDEBBBggaDEbIiiGGDEIIiHgGdeIiHHHGd eDDDbBbbeEeDBBIIgEEbBccIgEebAAcIGFFhhAciGgFFhACiGggHhaCCGHHHaaaC EEEfHHHgcEfFggHGCCFFFggGCcfiIIgGCAfIIdDGcAAbbDDgcaAaBDggccBBBdgg EEEeCcccegECCAAAiGgbCccAiGbbbccBIGGdbbBBIfFDDDBbIFFdhDddIfFdHHHH IIEeeeeHIgEFFFeHIgEdFhHHigEdDahBiGDDDaBBiGddCaBaiGdCCAAAiGddCccA GGGIIIIiGeEiaiCCeEEAAicCefEeAiBCeFFdABBcFFdDDbBJdddhDDjJhHHHHhJJ IIIIAHHHdDddAaHcDDDAAhhCaaaaBBCCaEeBBecCaEEEeeeGaaaFeeeGaaFFFeGG bbEeeeDdbEECCDDDbEeCddFfbbeCbFFabGeBbFaabGbBBAAAbGGBbbaAbbbbHHHH CCCbDdGGbbCbDGGibbBbDhHibBBADHHibBaAhhHIbbAAhFiIbbeEhFiIbbEEEFFI ddDhHHHHdFDDhAhhdFdDhAAAFFdChBbbIeCCCBbbIecEeBbGIEEEeBGGIiibbbbG FccCIIIIFFCCaiDiFbCaaDDibbAAADgibbBbAaGGHBBBbbeGHbeEEEEGHHeggggg cCdddGGGcCCdgGfgcbCDDDFFBBBbDddFIiBdddhFIiAdaaHfIAAAaEHHIieEEEeH iiIIIiiiiGIiFDDiiGiFFfDiiGgFbfDdiGBBBCCCggBeEeChaAAEEccHAAaeEHHH HhhhFfEiHfFFFaEiHhhhAaEiHBBBAAEicCcBbAeICCDiiiiICdDDGGGIccDdGiiI HccccccfHHcfFFFFHcCCCbbbEdDcCBbGEDDccBGGEdDbbBbGEdbbABbbddAAAbbb bBBGGGffBBfffGfibAfFFFFiAAADfiIiCcdDDIIICCCdDdEihHhiEEEiHHHiiiii",
+    "10":"MllllLLLLlMMIIEEeeelMhIinEEDDDmhINNNnbbDmHccNnBBBBHHHCCCbAabhffFcCAAkbhGfFaaaAKKGGGFaaJJjKfffFaJJkkK eeeAAAAcccLebbbBdDccLeEEBBBDccLEEbbCcDDcLeFccCcccchFFFCCGGcghhhhhHhGGgjJJJJHHhgIjKhhhhHIIIjKKKkkhhhh EdDDddddddEEDaddKKKKEaDaaBffHkaAAABBfHHkaaAbBbffHkaIIbCCCFFkaIbbGcCfFFaIlbGfffMfiiLgGJJJMmiLLLGgJmMM JJJJccNNNnhIjccEnNfnhIIIcEEFFFhHhhcEgggFHHCCcDgfffHaCdDDGGGkhaCaDaGkKkaaAAAaMMKKaaaAaMMkKlBBBBaaLLLL bblLLLLllEbBBBbbbbEEbBhAAADDEdbChhAaaDddbCChaGfDddbChhGGFFFdbbbhGhhFffJbHHHHIIMfJJJjjhImMMkkKKKKIiiM FlLLLcMMMMFFffLcCcccFbBBBBCCcKAAAeeeeCKKadAedEcccKaDDDDEEcccaaaIdeEHHciiIIIeGgHciJJiiiGhHciiJJiGGhcc FFBcChhhllFfBBCChlllFbBaaCHHHldDAAAiIhHldDddAIIiLLdDdaaIjLLkdDGGaaJjjkdEeGGJJJjKdEEEgjkKKKddddgjjjjj NnnJJjjjjjNjJJaBbbKKNNjAABEEkKnHHAbBiEEKHHhAbBiIekLgGcCCCIeMLLGgdCiIIMLlGDDDfFiMOlGggDFFiMOOOooooFii ffLLLLccccfElcCccbbbfEECCBBBAAfEcCdbBbbAfFccDDDbbAFFGcDdJjbHFmGccJJIHHfMGGgJjIhHMMgKKjjIIjMgggKKjjjj lMmJjjjeEElMJJHHjjeElMjJkHjFFElMKKkHFFdDLlKcGhhfdDLLKcGGhffDLccCGaAAADlciCaaBaAdlIICCBBBddIIicccdddd JeeeeiiiiKJJJEEEEeiKeeeeDeIIIKeBeeDeIkkKbBBDDciiiiaaBbdCiHiiGaAbCCCHHHGGAAAaFhhLGaaaaaFFLLgaaaaaaFfL EEEaaaahHHecEaIIhHHdCCAaaIIhGdCaAAbiBGGdCafABBBgGdaafFbbDDDDaFFFbJJddKMflllJjNnKMMMmlJNNKKllLLLLnNnn MMMeEggKkkmbMmEgKKKImBBdEGGggIBBddEeGGIIbAaDDejgJobADDfjjJJoAAaaFFFfJOaCCCFllfjONnChHlLLLONNNHHHLooO NNNNlLLLLanGfnnnlDlaGGFFFeDDlaGgFfEEeDBaIIIIjEEdBaijJijCbbBaiiJijCCCBaMiJJjjHaAAMMmjKHHahAmMKKKkHhhA IIINNNnJmmIennNnJJJmEEEEKKKjFmebBaKkdFFmeeBAAkdFdmcBBbAADDDmcccCChhdDMLLLCcGhHdMcLcCGGHHHMcccgGmmmmM ddLlIIiCCbdLLIIdidCbddLdDDDDCBddddEddFfBJddEEdFFFBJJJEddfHfBjMeeddHHAAjMMmddHhAgjMkKddggAgjjjKKKGGGG NNNnEeeHHHNggEEhhHhMGGGEcCFFFMdGcCCCcFmMdgcBiiccmMDccBBIIIIKDcbBaaakkKDDAAaaJkKKdLaAAJJJaaLLLaaaaaaa fiiiIhHnNNFFFFIIHHhNCbiiIhhHaNCbbihhAAADCCBBBBAddDMcGbkKadeDMMGbKKKeEDMgGGjjEEEdggLjjJJjddlLLLllJJdd LLLLAAABiilaaaAcaBBilaaCCcggBIlECCddGibIlEcDDGGibIjEcDdGkiiIjEdDFfkkKKJJdmFfHHKnJjMMFHHnKnJMMfFfNNNN NnCCABBhhHNCCaAaBBHHNcaaAeDbbHNccGAeDbFhnMMGeeDbFFMMmGGeDbFfmLiigeEEEfLLLIIIIeEijjiiJjiiiijjJJJKKKKi LggIIKKKbbLgIIkKbbbbLgGggbbAAALGGGggBAjMggcCCBBajMgEcCddBjjMgEECcDDdJMggEfDDjdJmggFFFhjJJmggFhHHHHhm aaeeeEeMMMaAAAAEEehMLaaaBdEHHHLLCBBdIhHhLcCbBdIIdhcCCDddIddhcGcDfdddKhcGGDfFdJKKcGfDFFdJjKccfffFJJkk dJJJJhNNNNdDdffHHhhnDDDFhHiLLLcCdFFHIIiLaCddFhgIIiaCCEhhGmMiaAcEEhGgMiAAcbEGGmMMaAaBeeKKKmaBBBeeeKmm iiijJjLhhHiMiIJJLLLHMMIIjJjhhHMkiIGjjjjHmKigGGGFFFmKKKEfffFfBBbbEEcDDDnBBAaEcDdcnaaAAACCCCNNNNnnnnnn mgCaaaaEffmgCCAAEEffmGaCaAaEffmGaaaAddFFMGGBBBDDdFMgHbBbbDDFMHHHIiiiiKMhihIJJiiKmmiIIlJJlKLLLLlllllK"};
+  var saved = KG.load(KEY) || {};
+  var level = saved.level || '6', g = saved.g || null, last = saved.last || {}, hist = [];
+  var boardEl = KG.$('board'), statusEl = KG.$('status');
+
+  /* One of the 8 rotations / reflections of the square: maps (r, c) to a new index. */
+  function tf(t, n, r, c) {
+    var x;
+    if (t & 4) { x = r; r = c; c = x; }
+    if (t & 1) r = n - 1 - r;
+    if (t & 2) c = n - 1 - c;
+    return r * n + c;
+  }
+  function newGame() {
+    var list = BANK[level].split(' '), n = parseInt(level, 10), k = Math.floor(Math.random() * list.length);
+    if (list.length > 1 && k === last[level]) k = (k + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length;
+    last[level] = k;
+    var s = list[k], t = Math.floor(Math.random() * 8), reg = [], sol = [], cells = [], i;
+    for (i = 0; i < n * n; i++) { reg.push(0); sol.push(0); cells.push(0); }
+    for (i = 0; i < n * n; i++) {
+      var j = tf(t, n, Math.floor(i / n), i % n), ch = s.charAt(i), lo = ch.toLowerCase();
+      reg[j] = lo.charCodeAt(0) - 97;
+      sol[j] = ch !== lo ? 1 : 0;
+    }
+    var R = 0;
+    for (i = 0; i < n * n; i++) if (reg[i] + 1 > R) R = reg[i] + 1;
+    g = { n: n, R: R, reg: reg, sol: sol, cells: cells, done: false };
+    hist = [];
+  }
+  /* Shape of 4 shaded squares of one region: 'L', 'I', 'T', 'S', 'O' (2x2) or '' when they are not joined. */
+  function shapeOf(n, l) {
+    var minR = n, maxR = 0, minC = n, maxC = 0, links = 0, deg = [0, 0, 0, 0], a, b;
+    for (a = 0; a < 4; a++) {
+      var ra = Math.floor(l[a] / n), ca = l[a] % n;
+      if (ra < minR) minR = ra; if (ra > maxR) maxR = ra; if (ca < minC) minC = ca; if (ca > maxC) maxC = ca;
+      for (b = a + 1; b < 4; b++) {
+        var d = Math.abs(l[a] - l[b]);
+        if (d === n || (d === 1 && Math.floor(l[b] / n) === ra)) { links++; deg[a]++; deg[b]++; }
+      }
+    }
+    if (links < 3) return '';
+    var h = maxR - minR, w = maxC - minC;
+    if (h === 3 || w === 3) return 'I';
+    if (h === 1 && w === 1) return 'O';
+    if (deg[0] === 3 || deg[1] === 3 || deg[2] === 3 || deg[3] === 3) return 'T';
+    var line = 0; // squares on the first long side of the 2x3 box
+    for (a = 0; a < 4; a++) if (h === 2 ? l[a] % n === minC : Math.floor(l[a] / n) === minR) line++;
+    return line === 2 ? 'S' : 'L';
+  }
+  /* Grey marks for broken rules, how many regions hold a good shape, and the other rules once all do. */
+  function check() {
+    var n = g.n, N = n * n, R = g.R, i, k, bad = {}, by = [], shape = [], good = 0, brk = 0, touch = false, split = false;
+    for (k = 0; k < R; k++) by.push([]);
+    for (i = 0; i < N; i++) { shape.push(''); if (g.cells[i] === 1) by[g.reg[i]].push(i); }
+    for (i = 0; i < N; i++) {
+      if (i % n < n - 1 && i < N - n && g.cells[i] === 1 && g.cells[i + 1] === 1 && g.cells[i + n] === 1 && g.cells[i + n + 1] === 1) {
+        bad[i] = 1; bad[i + 1] = 1; bad[i + n] = 1; bad[i + n + 1] = 1; brk++;
+      }
+    }
+    for (k = 0; k < R; k++) {
+      var l = by[k];
+      if (l.length > 4) { for (i = 0; i < l.length; i++) bad[l[i]] = 1; brk++; }
+      if (l.length !== 4) continue;
+      var s = shapeOf(n, l);
+      if (s && s !== 'O') { good++; for (i = 0; i < 4; i++) shape[l[i]] = s; }
+    }
+    if (good === R && !brk) {
+      var first = -1, tot = 0, got = 0, seen = {}, st = [];
+      for (i = 0; i < N; i++) if (shape[i]) {
+        tot++; if (first < 0) first = i;
+        if (i % n < n - 1 && g.reg[i + 1] !== g.reg[i] && shape[i + 1] === shape[i]) touch = true;
+        if (i < N - n && g.reg[i + n] !== g.reg[i] && shape[i + n] === shape[i]) touch = true;
+      }
+      st.push(first); seen[first] = 1;
+      while (st.length) {
+        var p = st.pop(), q = [p - n, p + n, p % n ? p - 1 : -1, p % n < n - 1 ? p + 1 : -1];
+        got++;
+        for (k = 0; k < 4; k++) if (q[k] >= 0 && q[k] < N && shape[q[k]] && !seen[q[k]]) { seen[q[k]] = 1; st.push(q[k]); }
+      }
+      split = got !== tot;
+    }
+    return { bad: bad, good: good, brk: brk, touch: touch, split: split };
+  }
+  function render() {
+    var n = g.n, ck = check(), i, same = true;
+    for (i = 0; i < n * n; i++) if ((g.cells[i] === 1 ? 1 : 0) !== g.sol[i]) { same = false; break; }
+    if (same) g.done = true;
+    var msg = 'Regions with a good shape: ' + ck.good + ' of ' + g.R;
+    if (ck.brk) msg += ' — rule broken (grey)';
+    else if (ck.touch) msg += ' — two equal shapes touch';
+    else if (ck.split) msg += ' — shaded squares do not all join up';
+    KG.text(statusEl, g.done ? 'Solved — well done!' : msg);
+    var W = Math.min((window.innerWidth || 600) - 24, (window.innerHeight || 800) - 260, 600);
+    var S = Math.max(24, Math.floor(W / n) - 3), h = ['<table class="lt">'];
+    for (i = 0; i < n * n; i++) {
+      if (i % n === 0) h.push('<tr>');
+      var v = g.cells[i], inner = '';
+      if (v === 1) {
+        var o = ck.bad[i] ? Math.round(S * 0.2) : 0;
+        inner = '<div class="blk" style="left:' + o + 'px;top:' + o + 'px;width:' + (S - 2 * o) + 'px;height:' + (S - 2 * o) + 'px"></div>';
+      } else if (v === 2) {
+        var d = Math.max(6, Math.round(S * 0.18)), p = Math.round((S - d) / 2);
+        inner = '<div class="mk" style="left:' + p + 'px;top:' + p + 'px;width:' + d + 'px;height:' + d + 'px"></div>';
+      }
+      h.push('<td data-sq="' + i + '" class="' + (ck.bad[i] ? 'bad' : '') + '" style="' + PZ.cageBorders(n, g.reg, i) +
+        '"><div class="in" style="width:' + S + 'px;height:' + S + 'px">' + inner + '</div></td>');
+      if (i % n === n - 1) h.push('</tr>');
+    }
+    h.push('</table>');
+    boardEl.innerHTML = h.join('');
+    KG.save(KEY, { level: level, g: g, last: last });
+  }
+  boardEl.onclick = function (e) {
+    var v = KG.attrFromEvent(e, boardEl, 'data-sq');
+    if (v === null || g.done) return;
+    var p = parseInt(v, 10);
+    hist.push([p, g.cells[p]]);
+    g.cells[p] = (g.cells[p] + 1) % 3;
+    render();
+  };
+  KG.$('undoBtn').onclick = function () { if (hist.length && !g.done) { var h = hist.pop(); g.cells[h[0]] = h[1]; render(); } };
+  KG.$('clearBtn').onclick = function () { if (g.done) return; for (var i = 0; i < g.cells.length; i++) g.cells[i] = 0; hist = []; render(); };
+  KG.$('newBtn').onclick = function () {
+    if (!g.done && hist.length && !window.confirm('Start a new puzzle?')) return;
+    newGame(); render();
+  };
+  KG.buttonGroup('levels', level, function (v) {
+    if (!g.done && hist.length && !window.confirm('Start a new puzzle at this level?')) return false;
+    level = v; newGame(); render();
+  });
+  window.onresize = function () { render(); };
+  if (!g || String(g.n) !== level || !g.R) newGame();
+  render();
+})();
+</script>
+</body>
+</html>

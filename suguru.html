@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Kindle Suguru</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .sg { border-collapse: collapse; margin: 0 auto; border: 3px solid #000; }
+  .sg td { padding: 0; text-align: center; vertical-align: middle; font-family: Arial, Helvetica, sans-serif; }
+  .sg .pg { font-weight: bold; }
+  .sg .pu { font-weight: normal; }
+  .pad { text-align: center; margin: 8px 0 2px; }
+  .pad button { font-size: 20px; min-width: 48px; }
+</style>
+</head>
+<body>
+<div class="top"><a href="index.html">&larr; Home</a><span class="title">Suguru</span></div>
+<div class="controls" id="levels"><button data-v="6">6&times;6</button><button data-v="7">7&times;7</button><button data-v="8">8&times;8</button></div>
+<div id="status" class="status"></div>
+<div id="board"></div>
+<div class="pad" id="pad"></div>
+<div class="controls"><button id="checkBtn">Check</button><button id="hintBtn">Hint</button><button id="undoBtn">Undo</button><button id="clearBtn">Clear</button><button id="newBtn">New Puzzle</button></div>
+<p class="help">Suguru (also called Tectonic). The grid is split into regions with thick borders. A region of 1 square holds
+the number 1, a region of 2 squares holds 1 and 2, and so on up to 5: each number 1 to the region's size appears exactly
+once. Two squares with the same number may never touch, not even diagonally. Bold numbers are given. Tap a square, then
+tap a number below (&times; clears it; numbers too big for the region are dotted). Check marks wrong numbers in black;
+Hint fills one square. Every puzzle has exactly one solution.</p>
+<script src="common.js"></script>
+<script src="puzzle.js"></script>
+<script>
+(function () {
+  var KEY = 'kg-suguru';
+  /* Puzzle bank, made and checked offline (exactly one solution each). Sizes 6|7|8, puzzles split by ';'.
+     Each puzzle: region id per square (base 62), then per square: digit 1-5 = given, letter a-e = answer 1-5 to find. */
+  var BANK = '001112003222433352446355776665777888,adcbadcbaecb1dcbdacbaecba5cbdacbda3b;001111002213022233444433556677555777,c2ebdaeada3b4ce2eabadc4c5cbab1baded3;001112003112033332444422564777666677,3dae3aa5bdb52dceadceab3ba2de1ddeacbc;001111203344223345266345766855768885,badabcdcbcdabadabe3ebecabdadbd1c2cac;001122001122034152634555634577633777,3aeb3ae43de22ab1cdc4cebaaeadcd2cb5a2;001122031122333442534466554666557777,ba2cdcceda2abac5c5cd2db1beae3d1dcd2a;001112001222304255344555346777366677,3d1dbaabcec4deaba5cbcdcbadaeadbcbdb3;000012033222333442566444556667557777,2decabacadecd2e3ba3adae4eb5bcb4aca4e;011112013322004332054436557766557776,a24eab5cacd3bdbebace1cdcbdbe2a1cadcd;001222011132441333444553666555667777,ca4a3b2ecbedadadabe3bceca45ab42cbdca;001233001223444223445553665577666777,adbc52bca4ac1debedbca4ca4e2eb4bac1ce;001222001122304444555466557776888877,a5a4e2b4bcacacadb5dbecacacdbebd2ac1c;011222013442013445013455067775666775,cbadab1ecbe32dadad5cbcbcdae1dab3d2c5;000011223014223114555664556677888677,2dacaeacbebcbdacdaacebebbdadacacb3b4;000001223441223444523366777886778886,cb1d5aaecbcbdb4ea4acabcbd2ede1aca2cd;011233012233012243055544556744666777,cda21dabecebdcdadcbabc21dedaecc1bc4b;012222011132441333445563475566777566,1ed3a2b3a2dededcabcba5deadcbcb3bad1e;001222011322113333445667855577888577,2caeb3a524addcacebabdbaccea3e4abdbab;000123400122445122445566778566778888,2acbdac4ea53babcbadedadca3bcba2de1dc;000112300122333425634455664755664777,2e3bc1da4adbcbebcadacadb5b5bec3adc1d;011111022233022333045555444666748888,dcd21eabacdcc4ebea2acadbce4bcaabcadb;000123004123564423564427568877668877,dacbcb2edadaacbe2cbea3a5c4bdbdbacaca;000112001112344452334455336665777665,a4eb432caceaae4bdb3ba3acedebdb2aca35;000012034412334442555522566777666877,aebcbc4caeaeabdbc4dcaeabbebcde3a4aba;011111000233044233544266557266777786,cacde2bdeacaacbdbdbdace1acebdcb4a3a2;011222311124335664335664775688777888,acabc4ebd5abacacdcbdbebac5ca3d2ad5ba;001122001222334455333665778666778888,adabcb3bcda5e4abcb12cdeacdeacb1bcbda;001112033112033442035444665577655777,bdba3a3acdebebe2acadac5dcb5babadc4e3;001222111123445533445533465777666677,b1bcdace4ab3da3edecebab12ad5c4decbab;000122003114333154666144766884777888,a2cabadede35abcbabcd1dcdbebeba3adad3|000001122333112223441556344755666778899aaa8999baa,d21ece2c5c2a4abdadcbcacbead1bdadcbcacebedabdaca2c;000011233331113444445677775566789556aa899baaa899b,adcbaba3badce4edcebabbabdc5ddce1ba3abdcd5bc5abaca;001222200113330411335444666547668857779955aaaa999,4ecdcabba21bdc3dedeababcbcd3edaeabaabcdcdecdabe1b;001112200012223444556344557633895763889976a889976,a5dcb1bdcbadcebad3ebdce2a4a5a4cecbcebadadaadecbcb;001233300122340112234556666455778889977a88997aaaa,adb5bac2eadc5bcdcb1dcabadcbacdcbae3abae3bddcdb4a5;011233301143350144445067885566788856677999aaaaa99,bacab5a3dbdcd3aece2abdbdadedcace3badebadeca3deb1b;000122344012234451263455576689577669977abb99aaabb,b3abac1aedc4ebb3babacdedcdedabababc5dcec4acabdabc;00122330012244011254461775546877559687aaa9888aa99,c5a3dba1b42aec4ecec4bababaeacededb4bacaceccdbdbab;0111112003332240035554466557446887799688aa9998aaa,cabec4bbdcab1ccaedc5bd2cbadaaeaecbc32dbda5daeacb4;00011223334122335446277544667758996a558896aaa8899,abcb1d23eaeceab4b4bdccacacabdbdbedc1eac1b5c2dedca;0001111200134422533442253346755886679988aa7998aaa,b3abdcad5dea2d3abcd31bedebeb1cacda3bdbebebcaca41c;0001122003311244331554436655778899a778899a7bbbbba,bcacacbd5bd2dabcacecbade2adacbadcbc5dcbadaabade3b;00123330012234551223466117746897774689aabb888aabb,babcbedcde1d3babcbeadcdadc2caebeadab4adbcbacb3ada;00001110223114522334455633475566677886997788899aa,c5adad22db35caec1dbdbbdbeaca1ca3dbdebebaec4a3dcba;001222200133245511334555164477776849997688aa99688,a2adaeccd5bcba1b3dad5cdebcbcebadaed4c5cbcbbabadad;0011223001122304555264455776448776699887aa9988aaa,b4bdbdaecacae2abe4bc4ecacaea1d5bdbccbcace14adbdbc;0011122033112203344550366655776685977a88997aaa889,2abaeb45cecdcadbdb15bc13edcdbdba2abcecdcdc1dabaea;001123341112334444253667885566778559677abb99aaabb,2a3ac4cc4bebe1beadacbacbcb4ab5adaebcdcecdababdab3;001222200111324443333445555677785667798aa69998aaa,dcae43babdcbeadceadcbbadceaddcbabcbaed34eac2aba2c;0111123004422300444235566733566678859aa78859aa778,3ac4bdbbe2ecacdac1dbd5bdbceaacaeabddbdbdc5cacaeba;00122330112224015564401556647785694778aa99788aa99,b54be2a4acacdccbdebe1aea3acbc2d2ded1eacac2dcbdbda;0001222003224433334445666678555677899aa77899aaa88,2acae4ad5dbcbe3baed1caedbcb5dbcadaccadecebdbca2a4;001111200344526334452677845267788556798aaa69999aa,bc2cadbadadecacbcbabdd1edcececbab4aa4ececb2c2ada4;00122234011123401566344766634877993887799988aaaaa,dcac4a3ebdbeb4dacadaecbebecba4acadabcbde3b5aecbd1;0111233014523300456660445667845599788aa99788aaa97,babdaca4cecbd25abd1e3cdcebda5abacebbcdedad4abac23;00001110233411223345562235576688887699aa87699aaa7,b43ecd1aeadb5bbdbcac1acaedbdd5dbcac3acedebbd212ca;0111122003144203356627335662778556978885997aaaa99,bab5cdbcdcdba5abaecdccedbabaabacde3ecd2abd4bacd51;0011122000332244536674553667455368799aaa88999aa88,a41b3bcbec4ea4cababcbbedce4adcaba2c5bdc5d1dcabace;00112234012223441566347755338777599888999abb8aaaa,babcbabdcdedcdabacabacd5bdc5abacabac5dedcdba2c2a5;00012223301224533144455316645577766899776a999aaaa,c2dc5d2aeabacabdcded21ebacac3d3de2ea5abadcb4c4eb1|011223330411222504166555044666778499aaa78899bac7dd9bbcc7dddbbcee,dbdbdbcacacacaebbdedbdc1acbc5abdbe1dbdcaacbceab5edeabcdcc1bc4aba;00111222034122553341665533447758999977a89bcc7aa8bbdddeaabbddeeee,cac4bab5bdbacdcacace2ab45bdadceadaec5adbbcbabcece4ecdababababc5d;00111233000222334445526674855666798aaaaa7988bbcc79dbbbee99ddddee,ba2cabacc4edecdbbacabaec3dbdcdbabacebacddedadebaacbcbadcbd5adcba;011111220333444200334452067775558667799586aaa9bb86ccaabb88cccddb,ad5baca43bac4becdedeacabbab3dbdccedeaca51babdbdb5cecece1d21d2abc;0112345511223455122333567777888699abbbb699aabcc6d9aeccffddaeecff,adabdaeb5bce3bcacdabaedbabcdcbaccdabadedabcecbcacedadedbbabcb1ca;00112233000122435555244465789aaa677899aa6b789ccd6b789cdd6bb8ccdd,cbca4acbeadbcbdabc5aeac21dbdcde1ecaebabcdbdcdceacaeaeadbb4c2d2c5;0012333400123344501267885512678855166799aabb6799aabbbcccdaeeeecc,d3bdcadceaeab5bad2dcdcdcaeababab3bcecdcde1dabababcbcedeca4adbc1b;011223330112223304455677048556770889567ab88999aabbcc9dddbbcccdde,3babcb5cedcea4adb1bdcbcbdceaea5aabdcbcdc4ca5daba2ebcbed3acae4aba;00111223001122230455567744456677849aaab7899aacbb899dccbb8dddceee,ebea324a3a4beacb42cadbeacadbcac4becaedebcadbcbca4beadadbacd2cbc1;011222330112243300155663708866697788aab9c778aab9ccddabbecdddeeee,4cda2e4bba5cdacaecbabebebadedacacecacbdbbadbdea3dcecacbdabadb5ac;001112334001223345012677448866794aabb679aaabb679ccddeff9ccddeff9,abacebcbcdebadad2a3d3bcbedbaeadaacecbcebbdadadacacbcbcbebda4ada4;00012222001133245516334455663778966abb78999bbb789cdddee8ccddfeee,b4ea4bcacacb3aebdbdaebcacaebdadbbdcacecacaebdabdd2dcececaca2ad2a;0111223300112233045566634445557748899aa788999aaabbccddddbbcccdee,bcb4bc2aadaeadeccbcbcbad5adaed3bcbcbcaeaada4edbcbcbcb3edd15adaba;0001111100234444562374886623779866337798aabbcc99abbbdce9addddeee,2adec4bacecabac5adbdedb1bcacbcedaebedabcbcda2cdaaebceabc4cd1bcda;0001223344111235446612554666725588877799a8bb799caabbdeecaabddeee,1bcdebabceabcdcdbdcdeab1aebabc5cbcdceadada2adbcbced5ceda2a3ab1c2;0001223300442225664475556647778869999a88bbccda8ebbcddaeebccdaaee,b14abdbacebecaedbacadbca3edbca4bdbcadbcacadeca52debabdcd2a3dceae;000112223041122530441655377866553378669abb88899abbbcdddaccccedda,bcada23dadb5ceaececabd24dab5caca2ecdbebda4bacacabe34be4bcabeacac;001222223411556634155576348887793488a79934aaabb9ccadddb9cccddebb,abaeb14c3edcd5babababcdcdcecdabaabab5c5dedcdaba331becdebbeda2acd;00011112003314425333444255666772856677798aaabb9988aacbd98ccccbdd,4bebecadcaca4bec24ebca4bacadebcabdbcadebc5ad2cacadbcedbdecadbac1;0122223300042333044445567888555677899aa67789aaa6bbbcccc6bdddddce,daeabcacecbcdeb4ade12acaebcdedbda45bacaebcacebdbad2dacecceacbdba;0112222203114444033555556377889963788899667aaaa96b7cccddbbbccddd,cdc5dcb11ebabadcbd3d5cbacaebadecdb4cebadaeabadc2bdc5cb15cabdadcb;001222230114255311445553644788886777999867aa9bbc66daebbcdddeeebc,abcbc4ab3d1debe3ebebacdaacacdebcbdbebadacacacebcdedbdadab1cacbcb;00111223444155226447755268977a5b88997abbc899aabbccddaeefccdddeee,bacabaeacdbd3d2da5aeaea3bcbdcdbe1de1becaebcdc14b4aeabecab3bc4a2d;0112223300002433555524637777846699788ab699c8aabb9dccaabeddcceeee,cbacdbd5adebaca3cbadebdbaecbcacacb4ad2db5aebcacadcda5db5babcba3d;0011122200331224053336665557776688887799abbbbb99accddee9accddeee,2dacd1e4acbebcbaedacdedcac2eac2abdacb4e3cebdaca2adacbded2cbdacb1;000123445001136655113366578893a6577899aab7789cddbee89cddbeeecccd,2ca2a3abdedcdbdc1caea5abbd2dcdceeceaeabab1bcbc5dcede4ab3abc1beda;0011234400022344556223345667889956a778895aa778b9ccaadbbbcccddddb,bab15acdd5cdc4e1abababcb5dcdcdadc2ebebecdacacadb3ebdbecabdaecad2;00112233441223334415266647558669775a8889bb5aaa99bbbcadd9eccccddd,b1dbdb4cceceaeababadcbd3dce2aea5abadcbdccecbaeabb4aecbc4acb4a4a5;000011230444112354466223576668235778888357999aab5c99daaaccccdddd,3abedc2c4edabadaabcedece3d1bcba2ebcda5cddaebcdbabcdaea3edaebc2da;00112233001124536072245566778559aa778899aabc8899adccceffdddceeff,3bdb4acadacaebdbbedb3acacacadeb5bdbebc1daeacaebc3dbedcdabacaba2c';
+  var B62 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ', SIZES = ['6', '7', '8'];
+  var saved = KG.load(KEY) || {};
+  var level = saved.level || '6', g = saved.g || null, last = saved.last || {}, hist = [], sel = -1, bad = {}, msg = '';
+  var boardEl = KG.$('board'), padEl = KG.$('pad'), statusEl = KG.$('status');
+
+  function bankList(lv) { return BANK.split('|')[SIZES.indexOf(lv)].split(';'); }
+  /* One of the 8 rotations / reflections of the square: maps (r, c) to a new index. */
+  function tf(t, n, r, c) {
+    var x;
+    if (t & 4) { x = r; r = c; c = x; }
+    if (t & 1) r = n - 1 - r;
+    if (t & 2) c = n - 1 - c;
+    return r * n + c;
+  }
+  function newGame() {
+    var list = bankList(level), n = parseInt(level, 10), k = Math.floor(Math.random() * list.length);
+    if (list.length > 1 && k === last[level]) k = (k + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length;
+    last[level] = k;
+    var parts = list[k].split(','), t = Math.floor(Math.random() * 8), owner = [], sol = [], giv = [], i;
+    for (i = 0; i < n * n; i++) { owner.push(0); sol.push(0); giv.push(0); }
+    for (i = 0; i < n * n; i++) {
+      var j = tf(t, n, Math.floor(i / n), i % n), ch = parts[1].charAt(i), d = '12345'.indexOf(ch);
+      owner[j] = B62.indexOf(parts[0].charAt(i));
+      if (d >= 0) { sol[j] = d + 1; giv[j] = d + 1; } else sol[j] = 'abcde'.indexOf(ch) + 1;
+    }
+    var size = [];
+    for (i = 0; i < n * n; i++) size[owner[i]] = (size[owner[i]] || 0) + 1;
+    var rs = [];
+    for (i = 0; i < n * n; i++) rs.push(size[owner[i]]);
+    g = { n: n, owner: owner, rs: rs, sol: sol, giv: giv, cells: giv.slice(), done: false };
+    hist = []; sel = -1; bad = {}; msg = '';
+  }
+  function checkDone() {
+    for (var i = 0; i < g.cells.length; i++) if (g.cells[i] !== g.sol[i]) return;
+    g.done = true; sel = -1;
+  }
+  function render() {
+    var n = g.n, i, filled = 0;
+    for (i = 0; i < g.cells.length; i++) if (g.cells[i]) filled++;
+    KG.text(statusEl, g.done ? 'Solved — well done!' : (n * n - filled) + ' squares to fill' + (msg ? ' — ' + msg : ''));
+    var W = Math.min((window.innerWidth || 600) - 24, (window.innerHeight || 800) - 330, 620);
+    var S = Math.max(30, Math.floor(W / n) - 2), fs = Math.round(S * 0.55), selV = sel >= 0 ? g.cells[sel] : 0;
+    var h = ['<table class="sg">'];
+    for (i = 0; i < n * n; i++) {
+      if (i % n === 0) h.push('<tr>');
+      var v = g.cells[i];
+      var bg = i === sel ? 'background:#000;color:#fff;' : (bad[i] ? 'background:#000;color:#fff;text-decoration:underline;' : (selV && v === selV ? 'background:#bbb;' : ''));
+      h.push('<td data-sq="' + i + '" class="' + (g.giv[i] ? 'pg' : 'pu') + '" style="' + PZ.cageBorders(n, g.owner, i) + ';' + bg +
+        'width:' + S + 'px;height:' + S + 'px;font-size:' + fs + 'px">' + (v || '') + '</td>');
+      if (i % n === n - 1) h.push('</tr>');
+    }
+    h.push('</table>');
+    boardEl.innerHTML = h.join('');
+    var keys = [], max = sel >= 0 ? g.rs[sel] : 5;
+    for (i = 1; i <= 5; i++) keys.push('<button data-n="' + i + '"' + (i > max ? ' disabled' : '') + '>' + i + '</button>');
+    keys.push('<button data-n="0">&times;</button>');
+    padEl.innerHTML = keys.join('');
+    KG.save(KEY, { level: level, g: g, last: last });
+  }
+  boardEl.onclick = function (e) {
+    var v = KG.attrFromEvent(e, boardEl, 'data-sq');
+    if (v === null || g.done) return;
+    sel = parseInt(v, 10); msg = ''; render();
+  };
+  padEl.onclick = function (e) {
+    var v = KG.attrFromEvent(e, padEl, 'data-n');
+    if (v === null || g.done) return;
+    if (sel < 0) { msg = 'tap a square first'; render(); return; }
+    if (g.giv[sel]) return;
+    var d = parseInt(v, 10);
+    if (d > g.rs[sel]) return;
+    hist.push([sel, g.cells[sel]]);
+    g.cells[sel] = g.cells[sel] === d ? 0 : d;
+    delete bad[sel]; msg = '';
+    checkDone(); render();
+  };
+  KG.$('checkBtn').onclick = function () {
+    if (g.done) return;
+    bad = {}; var k = 0;
+    for (var i = 0; i < g.cells.length; i++) if (g.cells[i] && g.cells[i] !== g.sol[i]) { bad[i] = 1; k++; }
+    msg = k ? k + ' wrong' : 'no mistakes so far'; render();
+  };
+  KG.$('hintBtn').onclick = function () {
+    if (g.done) return;
+    var p = sel >= 0 && g.cells[sel] !== g.sol[sel] ? sel : -1, i;
+    if (p < 0) for (i = 0; i < g.cells.length; i++) if (g.cells[i] !== g.sol[i]) { p = i; break; }
+    if (p < 0) return;
+    hist.push([p, g.cells[p]]); g.cells[p] = g.sol[p]; sel = p; delete bad[p]; msg = 'filled one square';
+    checkDone(); render();
+  };
+  KG.$('undoBtn').onclick = function () {
+    if (!hist.length || g.done) return;
+    var h = hist.pop(); g.cells[h[0]] = h[1]; sel = h[0]; delete bad[h[0]]; msg = ''; render();
+  };
+  KG.$('clearBtn').onclick = function () {
+    if (g.done) return;
+    g.cells = g.giv.slice(); hist = []; bad = {}; sel = -1; msg = ''; render();
+  };
+  KG.$('newBtn').onclick = function () {
+    if (!g.done && hist.length && !window.confirm('Start a new puzzle?')) return;
+    newGame(); render();
+  };
+  KG.buttonGroup('levels', level, function (v) {
+    if (!g.done && hist.length && !window.confirm('Start a new puzzle at this level?')) return false;
+    level = v; newGame(); render();
+  });
+  window.onresize = function () { render(); };
+  if (!g || String(g.n) !== level || !g.rs) newGame();
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Kindle Kurodoko</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .kd { border-collapse: collapse; margin: 0 auto; border: 2px solid #000; }
+  .kd td { padding: 0; border: 1px solid #000; text-align: center; vertical-align: middle; font-weight: bold; font-family: Arial, Helvetica, sans-serif; background: #fff; color: #000; }
+  .kd .in { position: relative; }
+  .kd .sh { background: #000; }
+  .kd .bad { background: #bbb; }
+  .kd .ok { text-decoration: underline; }
+  .kd .blk { position: absolute; background: #000; }
+  .kd .dt { position: absolute; background: #000; border-radius: 50%; -webkit-border-radius: 50%; }
+</style>
+</head>
+<body>
+<div class="top"><a href="index.html">&larr; Home</a><span class="title">Kurodoko</span></div>
+<div class="controls" id="levels"><button data-v="5">5&times;5</button><button data-v="7">7&times;7</button><button data-v="9">9&times;9</button></div>
+<div id="status" class="status"></div>
+<div id="board"></div>
+<div class="controls"><button id="undoBtn">Undo</button><button id="clearBtn">Clear</button><button id="newBtn">New Puzzle</button></div>
+<p class="help">Shade some squares black. Numbered squares are never shaded, and no two shaded squares may touch
+side by side. All the white squares must join into one area (through their sides). Each number says how many white
+squares it can see in a straight line up, down, left and right, counting itself; a shaded square or the edge blocks the
+view. Tap a square: empty &rarr; shaded &rarr; dot (your note: stays white) &rarr; empty. A number is underlined when
+it can see exactly its count; touching shaded squares and impossible numbers turn grey.</p>
+<script src="common.js"></script>
+<script>
+(function () {
+  var KEY = 'kg-kurodoko';
+  /* Puzzle bank made offline (each checked to have exactly one solution). One string per puzzle, row by row:
+     '.' white square, '#' shaded square of the solution, otherwise the clue in base 36. */
+  var BANK = { '5': '.7.#3#8.....#.4#...#5....,4#..#6..#.....6.#..##48..,..8.##4.#.....8.#.#.#..4.,.#2#....76..#.##.5.....#.,#.6.#.#4#...8...#4#...#..,8..6#.#....5....#.#...84#,2.#5##.....98..#7..#.....,.2#..3#..#...#2#6....4#.#,23#.3#.7...#..#4..#.#....,.6#5#.....#5#.#..5.6.6#..,#.7.#.#7.....8#.#..3#.7.#,.6...6..#..#...7...##2#..,.#.....#.#..69.#7..5..#.#,4...##.....#.#..595..#.#.,#2.#4.#......#.#6.....#2#,7...5.#..#.5.#.#.7....#2#,.#.7.5...##.#.2....#.#.7.,..#2##....37.#.#.#....3#.,.7.#.#.#..3.3#.#.#...8..#,#..#..#.36...#.77...#3#.#,.....#.#.#.5.#.2#545#..5.,..#.28...#..#...#26#..#..,.#......#...#2##7.5....#.,4.#..6...#.#.7.#.5.#.3#..,.4..#3#.#3..9..#..#3....#,#.#.#..8...#6.47...#.#.7.,4...##.#..4.58##......#5#,.#.6....7#.5#..8....#..#.,.7.#.#.86.59...#.......#.,.#..#..9.5#4..#.#.#....5.,.6.....#.#.#3.3..#.#.#.7.,..6#.#....2#.#....6.#.#2#',
+    '7': '#.53#.#5..#..3.#..#.#..#..9.#..#6...998....#...#.,#.2#.#3..#.a..#..#.#3.6#3..#5..#....#5..#.#..#8.#,4...#..#..b..#...d......c..#.#..#..#2#.3.#...a#8.,.a..5#.#6#.#....5#......5.#.#7.#.....#.6#6.#....#,2.#....#..#2#7.a..#..#..#...3.#33#.....#..#..#...,..#..4##..a...2.#..#3#.......6#...#.#.#.#...8.d7.,2#.#..#...7.#.#.#3#.5...7.#.2#4#6..#.....#...8...,#..7..#...6#..#a.65#....#.4#..#.#..9.88...#..#.#.,#.3#.9..#...b...#.#..#.8...#....a.....b...3#.#5.#,#.#.3#.c..9.....#3#3....#.#...#.7.....#.4#.#...75,#2.#..3.#....#..a..#.#3.#..5.#..8#.....b.##2#.#..,2.#.#..#...6b#...d.....#7#.##.....6..#.5.#.#.b...,..#.39##...#...#..6..3.#...##..7#.3...#...#6..#7#,3.3#...#.#...#...#5..#7..#.....#3#..#....9.3.#3#.,......b#3#..#57..#....#.5#....#5.#..#.5#.#..#.4..,8.a...#3#.#......5.#2#..#..#.#6.#....#...6#...7..,..#...##.5..#..9.#..4#.#.#4#......9..9....5..#.#.,#.9..c.5...#...#.#2.##4..#....#...#.#..#.2..#6..#,2.#.2#.#...#...#.a..#....#....#.49.#...#.#7a....7,#..#3.#.#.5.#...#3#..a8..9.#...#4#..#.....#..#5.#,5#.#..4.....#.8...#.#..#.584.#3#..##...#....9....,#..#5..6.c...##..#.#2.#.2#...5.#2.#....#..#....8#,.#5.#.3..a....#..#..#....#624.#...#.....#.#6#7...,3#5#...7....#.5..#..##..3#.3.#.#....3#.5.#..7....,3#.#6#...9.....#.#.#.#2#4.4.4..#.#..#..9.##...#..,3.#3..#...#...#5#..#......9..6#.#.#.#....6#2.#2#2,..d....#..6#....c...#8......#..#.#32#..#.4....6.#,.6#2#.##.....8...#.#.7..4#54...#..#.#..#.3#.7#...,#.#7.#.8...a....#...##.4..#.2.#.#.3#b....#...#...,#.2#.#...#.85.#..#.3#.#...#.52#.....#..#.....#..6,.#..#2.52#7.#..#....7..8...##...#.2..#..7#.6.#...,.#.3#....a....#..#....#...#.3.#.#2.#64..#...#...a',
+    '9': '#8#.#..#.....b...d.a.#.#.....#..8.8.#...#..#...#...#2#...#.#...ae....8#..#43#.#..,#42#..#9...#.e....#..#...b#.#...7#....#..#.9#...#..#9.5#53.#..#...#.....#.#2.#.#2,..#.3#.#3...#....73#..#..#.#65#.5#.#.....c.a.#.#..#.#.6...#6....a....#...#.#4..#.,..#...6#.#..#.....5#...#.#..8....#2........#..4#6b7#2#.#.#...6.#......#...#3.#4.#,.#.#.#.#.h9.9.a....#3#..86...#..#.#4.6.#..#.#a.#.#..........#3#.#.#5.4#...#...7..,.#.#.2#.#.....#...7a..#.#.....#...8.#.#..#.#4...#6...##...#6......#....#2#63.#863,..#.2#5......#..#2.5#7....#...#..#...#..7#.#3..#.....89#8...8.#..6.#.#...#.....9#,..#.#..#.7.7.b.#25#7.#.#.#...#......#..#....#..#3..#..2#.#.9..##...#6#.......e...,3#.#.#2.#...6..#...#.#...6##3..#.3#2.#.#..#.........c##.#...#.26..7.#..#.#2#62#..,.....6#.##.4#.#....#..7.#....#....#5#.7.#.#4.....a....#6.#2#.4#..8.#..#..#5#.....,...#.#5#..#8....b8..#8....#.#...#.....#.#.7.##.5#..#.5....#..#.#.5#26#...8..#..#4,.#..#2.#...#..#.....3#..#..#.#...7.#3..#4#...#...#..#..7#6..#...#365#.4#..#.5.#..,..#.5#2#.a......f.#.#...#.#..7..#..3..6.#...#5#3#..#.2..#.#6..#.#.8.....#..#.#.#.,#..#4#.8#......#.....#.#2.#aad89.#......#...#.#...#..6#..#4.#..6....#.#.3.#.#....,.c..#..64#..#3.#.#2.#..#9..#...#..#...7#....##.7.#..#....#...6.a....d..c#.#..#.#.,6#.a........9..#.#.5..#..#..#..6.#.3...#.#.4#.........#...#..#...gc..c.b#5#4#.#.#,..#.5..#..#.#.#5..c4.4#..5#.#.#..#....7.#..#..4#8....#c...#.#...#7....#....#.#4..,...#..6#..#62#.......#...#34#...#..##3.#.3#....#.#.5.#.#5..#...6..#....#4#..#2#.2,#2#..7.#....#4.#..3#.....c...#2#.#..#..#.#2.#..#3..#..#..#.#...7.....9#.#..4#4..#,2#.#.#3#3.g.....9.#.#3.#.#....#..#.##...8#....9#.#..#.....7.#2#b........#8#.#..#.,....6#.#2.#3#.........#..a##.#..d....#.....d#.a.....g.6..#5.#...#..#a3.##..#2.#..,#6.#3..#.3.#2#......6..#.#.#..#..#....#..#3.#.#2#.....#.4.#.#6...#7.......3#.#2#.,.#.#..#a.b..a......4#..#4.##..#...d..#...9#.#....#...4..#.....#.#3.#6#..#......f#,....h....#.3#.#..#..#.e.....a...7#73#..#9#..#4#...4#...5.#9#.#...#.....#..3#.#..3,2#..#...#3.#..#...#.a..5#4....#3#.#.#...#.......#..#4.3#..........7.#.#7#2#.8..5#,..#..#.3#.#..e9...635#...#..#....#4.#.#.9#..#b.........7...#.#..#...8..a#...#2#..,...#...#.#.a3#..4....#.6.#.#......8#.#8#.#.......#3.#.3#.#..d..#...5#.#4..#.#...#,....#3..#.5.#2#.....#....#2.#..#...#7.4#..#..#.#.....#3.3#.#.#.#.#.#4746.9...#.#.,.4#....#.#...#.#..4..#7#2.#.#....#..#..#.#5..a9.9...f#.#...#..3..9#..#.##.#..#3..,.5.#.2#.#9...c#.83...8..#.#.#a..#......#....##.....c.a7......#.#..b.......#.#.#.#,#7.6.#...9..a.c..#..#3#..6.#..#...#..#..#..6...#...d.#5..#.#...#...8..#..5#.#.b.#,..4.#.2#5.9#...#..#.7.#..#....#..#4.#.7.#c...6..7..#.##..#...#...#.6.#...#...f...' };
+  var saved = KG.load(KEY) || {};
+  var level = saved.level || '5', g = saved.g || null, hist = [];
+  var D = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+  function transform(n, s, t) {
+    var o = [];
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) {
+      var a = r, b = c, x;
+      if (t & 1) b = n - 1 - b;
+      if (t & 2) a = n - 1 - a;
+      if (t & 4) { x = a; a = b; b = x; }
+      o.push(s.charAt(a * n + b));
+    }
+    return o.join('');
+  }
+  function newGame() {
+    var n = parseInt(level, 10), list = BANK[level].split(','), idx = Math.floor(Math.random() * list.length);
+    if (g && g.n === n && list.length > 1 && idx === g.idx) idx = (idx + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length;
+    var cells = [];
+    for (var i = 0; i < n * n; i++) cells.push(0);
+    g = { n: n, idx: idx, p: transform(n, list[idx], Math.floor(Math.random() * 8)), cells: cells, done: false };
+    hist = [];
+  }
+  function isNum(i) { var ch = g.p.charAt(i); return ch !== '.' && ch !== '#'; }
+
+  function check() {
+    var n = g.n, N = n * n, i, k, bad = {}, ok = {}, clash = 0, wrong = 0, shaded = 0, match = true;
+    for (i = 0; i < N; i++) {
+      var sh = g.cells[i] === 1;
+      if (sh) shaded++;
+      if (sh !== (g.p.charAt(i) === '#')) match = false;
+      if (!sh) continue;
+      var r = Math.floor(i / n), c = i % n;
+      if ((c < n - 1 && g.cells[i + 1] === 1) || (r < n - 1 && g.cells[i + n] === 1)) {
+        bad[i] = 1; bad[c < n - 1 && g.cells[i + 1] === 1 ? i + 1 : i + n] = 1;
+      }
+    }
+    for (k in bad) if (bad.hasOwnProperty(k)) clash++;
+    for (i = 0; i < N; i++) {
+      if (!isNum(i)) continue;
+      var want = parseInt(g.p.charAt(i), 36), lo = 1, hi = 1;
+      for (k = 0; k < 4; k++) {
+        var rr = Math.floor(i / n) + D[k][0], cc = i % n + D[k][1], sure = true;
+        while (rr >= 0 && rr < n && cc >= 0 && cc < n) {
+          var q = rr * n + cc;
+          if (g.cells[q] === 1) break;
+          hi++;
+          if (sure && (g.cells[q] === 2 || isNum(q))) lo++; else sure = false;
+          rr += D[k][0]; cc += D[k][1];
+        }
+      }
+      if (hi < want || lo > want) { bad[i] = 1; wrong++; } else if (hi === want) ok[i] = 1;
+    }
+    // Are the white (unshaded) squares all joined?
+    var seen = [], stack = [], start = -1, white = 0, got = 0;
+    for (i = 0; i < N; i++) { seen.push(0); if (g.cells[i] !== 1) { white++; if (start < 0) start = i; } }
+    if (start >= 0) { stack.push(start); seen[start] = 1; }
+    while (stack.length) {
+      var p = stack.pop(), pr = Math.floor(p / n), pc = p % n, nb = [];
+      got++;
+      if (pr > 0) nb.push(p - n); if (pr < n - 1) nb.push(p + n); if (pc > 0) nb.push(p - 1); if (pc < n - 1) nb.push(p + 1);
+      for (k = 0; k < nb.length; k++) if (!seen[nb[k]] && g.cells[nb[k]] !== 1) { seen[nb[k]] = 1; stack.push(nb[k]); }
+    }
+    return { bad: bad, ok: ok, clash: clash, wrong: wrong, shaded: shaded, split: got < white, match: match };
+  }
+
+  function render() {
+    var n = g.n, st = check(), i;
+    if (st.match) g.done = true;
+    KG.text(KG.$('status'), g.done ? 'Solved — well done!' : 'Shaded: ' + st.shaded + (st.clash ? ' · shaded squares touching' : '') +
+      (st.wrong ? ' · impossible numbers: ' + st.wrong : '') + (st.split ? ' · white area split' : ''));
+    var W = Math.min((window.innerWidth || 600) - 24, (window.innerHeight || 800) - 260, 600), S = Math.floor(W / n) - 1, h = ['<table class="kd">'];
+    for (i = 0; i < n * n; i++) {
+      if (i % n === 0) h.push('<tr>');
+      var v = g.cells[i], cls = '', inner = '';
+      if (isNum(i)) {
+        cls = st.bad[i] ? 'bad' : (st.ok[i] ? 'ok' : '');
+        inner = '<div style="line-height:' + S + 'px;font-size:' + Math.round(S * 0.55) + 'px">' + parseInt(g.p.charAt(i), 36) + '</div>';
+      } else if (v === 1) {
+        if (st.bad[i]) { var d = Math.round(S * 0.6), o = Math.round((S - d) / 2); cls = 'bad'; inner = '<div class="blk" style="left:' + o + 'px;top:' + o + 'px;width:' + d + 'px;height:' + d + 'px"></div>'; }
+        else cls = 'sh';
+      } else if (v === 2) {
+        var e = Math.max(6, Math.round(S * 0.2)), f = Math.round((S - e) / 2);
+        inner = '<div class="dt" style="left:' + f + 'px;top:' + f + 'px;width:' + e + 'px;height:' + e + 'px"></div>';
+      }
+      h.push('<td data-sq="' + i + '" class="' + cls + '"><div class="in" style="width:' + S + 'px;height:' + S + 'px">' + inner + '</div></td>');
+      if (i % n === n - 1) h.push('</tr>');
+    }
+    h.push('</table>');
+    KG.$('board').innerHTML = h.join('');
+    KG.save(KEY, { level: level, g: g });
+  }
+  KG.$('board').onclick = function (e) {
+    var v = KG.attrFromEvent(e, KG.$('board'), 'data-sq');
+    if (v === null || g.done) return;
+    var p = parseInt(v, 10);
+    if (isNum(p)) return;
+    hist.push([p, g.cells[p]]);
+    g.cells[p] = (g.cells[p] + 1) % 3;
+    render();
+  };
+  KG.$('undoBtn').onclick = function () { if (hist.length && !g.done) { var h = hist.pop(); g.cells[h[0]] = h[1]; render(); } };
+  KG.$('clearBtn').onclick = function () { if (g.done) return; for (var i = 0; i < g.cells.length; i++) g.cells[i] = 0; hist = []; render(); };
+  KG.$('newBtn').onclick = function () { newGame(); render(); };
+  KG.buttonGroup('levels', level, function (v) { level = v; newGame(); render(); });
+  window.onresize = render;
+  if (!g || String(g.n) !== level || !g.p) newGame();
+  render();
+})();
+</script>
+</body>
+</html>

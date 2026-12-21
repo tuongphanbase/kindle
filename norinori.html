@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Kindle Norinori</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .nr { border-collapse: collapse; margin: 0 auto; }
+  .nr td { padding: 0; background: #fff; }
+  .nr .in { position: relative; }
+  .nr .sh { background: #000; }
+  .nr .bad { background: #bbb; }
+  .nr .blk { position: absolute; background: #000; }
+  .nr .dt { position: absolute; background: #000; border-radius: 50%; -webkit-border-radius: 50%; }
+</style>
+</head>
+<body>
+<div class="top"><a href="index.html">&larr; Home</a><span class="title">Norinori</span></div>
+<div class="controls" id="levels"><button data-v="6">6&times;6</button><button data-v="8">8&times;8</button><button data-v="10">10&times;10</button></div>
+<div id="status" class="status"></div>
+<div id="board"></div>
+<div class="controls"><button id="undoBtn">Undo</button><button id="clearBtn">Clear</button><button id="newBtn">New Puzzle</button></div>
+<p class="help">Shade squares black so that every thick-outlined region has exactly two shaded squares, and every shaded
+square touches (side by side) exactly one other shaded square. So the shaded squares form dominoes (pairs); a domino
+may cross a thick border. Two dominoes may touch only at a corner. Tap a square: empty &rarr; shaded &rarr; dot (your
+note: not shaded) &rarr; empty. Shaded squares turn grey when a region has three or more, or when a square touches two
+or more shaded squares.</p>
+<script src="common.js"></script>
+<script src="puzzle.js"></script>
+<script>
+(function () {
+  var KEY = 'kg-norinori';
+  /* Puzzle bank made offline (each checked to have exactly one solution). One entry per puzzle:
+     region of each square row by row (base 62), '.', then the solution's shaded squares as hex, 4 squares per digit. */
+  var BANK = {
+    '6': '011222000223440223440553645553677773.62595a8ac,000122300122334422333425637755667777.d45625958,000001220331444335664445664555777777.3711a9a46,001111000233022223042556744556744455.b23515866,000112000322443352666355676655777777.d81d44ae8,011122011223445223465233466633466677.b612aa81b,001112333312334562344566555556777777.d89276249,011112031222031244031256335556777756.8ec4d0371,011122003322004325004355644457664457.d89266859,000011223311333445363555666755666775.3711a9a46,000011220311453367453367453367455566.371199866,011123011223441125466655444655774665.965682333,001123001223011243055647556647666444.645d09a66,000111000112333442353446757746777766.1a9a5644d,011111000223402223444553664633666677.d05666a0b,001233111233114335644775664755677755.d45c0ba26,011222000233044335444555446666777776.66590ba23,001112301412304422504422504467566667.6e099886d,011222011122003333003445633745667775.d0564686d,011222000022003322453366455776555776.60666591b,011112000222330022344552366555666777.2e889a86d,011111022133442235462255667275667777.b23626859,001122311422333442553467556667556667.d88ae4159,011223042223045226045566045666044477.645d0b233,011122000133455113444133467773666773.8e06e491b,000011203331224433244553246557226557.9a9276249,000111203333244443225556277556277755.d45625958,000111220133440536444556447556777556.37128a86d,000122333142533142555647555647666644.b61591866,001222311224311244311445666455776655.c4d82b236',
+    '8': '00011122003334425533446758899a6758899a67bc8dda66bc88eaaeccc8eeee.db24a59966998564,0011123304444223554462275446627788888229a8b88cc9abbbbdccaeeeeddc.b68969969125a49b,0011222301111423516664445567888899a7788bc9a777dbc9ae77dbc9eee7db.6d91966989a620db,01123444000233560772555688729aa688729ba6c7722baacccbbbbadddbbeee.6b88b64949b6816d,0011233400512334655227746668277496a82bbb96aaabcd99aacccd9eeecddd.b6896996916d02da,0011223300411225644112556447788566978885a69777bba6cc7ddbcccddddd.db20ad8126a98966,00011112333445523366457766644477899994aa899baaac899bbdcceeeddddc.d925a49b6096916d,012233330114444400155566007588660975886a997bbcca9ddbbceeddbbbeee.36c92926d925a49b,0001112230445556304555563788899637a999bb37a99ccb77ddcccc7ddeeeee.db2425d926a98966,00011233441152367448523678885235789955557899aabbcccccdbbeeeecddb.d6116d92926d9196,0001112231114125361647553666477899aaa778b9aaaac8bbbbddcceeebbccc.b3886b9495618cb3,0111122300144523061455250666655576899aab77899aab788aaaccdd8eeacc.6595926299a524db,01112234000113345501333465788999667999aa667bb9acdd7bbbccdd77eecc.cd31c6196196916d,00011222003322445533444657788966a779996baaa99bbbaccddbbeccccdbbe.d925a49b6494916d,001122234551111344561333477663389776aaa8977bbacc9bbbccccddddceee.db24a4996594916d,0011223304556223445562224455778244497a88bbb9caaadb99cccadcccceee.b68929a699659493,0011222301122223455266334777668947aab689c7aabdd9ceeebdd9ceeebdd9.b6816d92926989b6,012233440125364471155666771855667988556a99bbbcaa99bbdceeddddddee.b689699691659493,001111223001452633014566738555887988888a799aaaaabb99cdddbbeeccdd.b3886b94946989b6,012222330112455500004655788846997778469ab74446cabddeeccadddddccc.db2425d926a19966,0111022300000323445563334456677389566aaa89b66acc99b6dccc999dddee.6691916699a524db,0001122200311455603774456667745588999abb88c99aabddcccaeeddddcaee.db24a5996689a926,00001122344442223555466755544777589997a788bbbaaabbbcddaebbccddde.6d91962929d6116d,00123333001222345112633455556777888669aa88bb99acbbbbbcacddbeeccc.b689495691ad22da,012222330112243301552446555774665859aabb8899cabde899cabde8899abb.db24a599066989b6,0011222304415533444455334466777388669999aaa69bbbaaac9bbdeeccccdd.b6896916d12d20db,00011222033144445333677455666677586669a7586b99a7c8bb99aacddddeee.db24a5994658a1ad,00112234501122345000033655778886957788869aaabbbc9deabbbc9deeeebc.6d919629a996514d,0112233301445366044453660444537789a453b789ac5bb789accddd99aaeeed.5941b6896996916d,0011222344155223461555774618957766889aaa6688babaccddbbbaccddeebb.d905b48b6896916d',
+    '10': '011123344501112234456661278885699777a888999bb7acc8bbbbdaaccebffddgaeeehiiidgjjjjhiiiigjjjkllllimmmmk.b6e2469411b5a296a6569458d,01112223330441526788444452677899ab5667c89aabdddecc9aabbbdeccfaghhiiejjfaggkillljmgggkinlljmmmkkknnnj.b6e2469619999999969424f6c,00011112234000055223466605523347889952aa8788b9cddd888bbbcdeefffbbccddgfhiiijcckghhliijmmkghhllijjkkg.33631b3133432b3a3033a32b3,011122334401112333345556337789aa66666889aab6c6c88daebcccc8ddeebffggdddeehhfggiiijekkffllimjjkkffllmm.b6e206b611a58a9ca4d6846cd,01223334550123367458002266775809999a7788b999ca77d8be9ccaa7ddbe9caaffggbe9hiijgggbbhhkkjlllmmmkkkjjjl.55555aaaaa043531333333333,011122334405222236640552226677899aaa667789999bbbcd8e9fffbbcdeeeffbbggdhhhifbbggdhhhiiiigjdkkhlliigjd.b2e2869655949a2896d504b62,001122333400111553346077555388667795538ab6cc9ddddabeccfffaaaeeggfffhiijegggfhhiijkkllmmhnnjjklllmmnn.6d645969a28b6d145969a26b6,00011223330444552226447785926677778992aabcc889922abbddde9ffabggddehhhijggkkkkhhijjjkkhhhhljjmmnnnnll.db491a5a296a656945a5892db,0011222333001144333566644477756666688889aabbc88899addcceefffgddhceffifgghhcefiiigjjhkklllmgjjhkkkllm.ada815b510b4e2c68a5a915b5,00012233330011124355666777445568897aaaa588b9999cadbbbeefccddghheefccddgggiifccjjggkiifllmmkkkknnmmmm.cd8c9ca4a6a666565253931b3,0012233334001256777481115697798555599999aaabcccdeefaabccddeeffbbcddeeghiijjjkkkghijjlmmmmnhijllmmmnn.db491a5a6962656945ad882db,001111223304411122556444777755644488885594abbcc8de9aabbeeede9abbbffeeegghffffeiighhjjfiiikgghjiiiiik.dac88a962526aa2890c48c6cd,001222333455166773345516677888111677998ab1167799aabccc7deeaabffgddehhaffggdihhjjkfgliiiijjklllllimmm.cd4c5c28ca856d54296aa5695,0001222223001144252366177755556667879abbc687889aadcc888e9aadcf8g8e9dddcffggehhhijjkeeeeehijjkklleehi.33631a30b39324343163a32b3,0122344566012234456601773345880179aaaa8811999aabb81cccdeeeffgggddheiffggjdkhiiffgjjdkhillmnnnkkllllm.36f242969999999996942476d,011122334401122233450666277845999a778885aaaaaa888bcdaaee8bbbcdffde8bgbcddddhhbgbcdiijhhkglmmmjjjjkll.b363131b313173430b1a31735,00122334440015263337855526699788a526699baaa5266ccbadddd6cccbeeddffccggeehffijjggkkhffiillgkhhhhiilll.ada89127462c68d9818d94656,011112344401156237880095623788a995523b88aa5552bbb8accd5eeeefgchdddiiffgghhjiikllmmhjjnnkklmmmjjjnkkl.b6e242969999999996942476d,00112333345111266334512226677758882999995aaab999cc5aaab99ddd5eefggghddeeifgjjhhhiiiigjklllmmmggjkkkl.db41155948aaea455551a32b3,01112223440555663347855569937788aa69977b88ca69d7bbcccddddeefgcchhieeefgcjhiiekffljjiiiekkkllmmmmennn.b6e246965991999996942476d,00123344450012633345001263678899a2666788bbaacccc88baaaddccefbbbbgdeeefbhhhgdiiffjjkhggiiffjkkkgllmmm.ab6a115355286a6865a5892db,0011223334561112788456669978aa55669978aa5bbcc7788adddcceeefghddiiieffghhiijiifkghllijiimkkhllnnnmmkk.db491a526566666a64a5c90db,0112334445012236644511223678851122667789aaa26667b9caaadd6ebbcafffdeebbcfffghhhhhiijggkhhhhiijggkklll.b36216981969624b6c24a929b,00011223345501622334570869993a770869bbaac78869bdaaceeeefdddacggehfiijjcghhhiiijjkgggliimnnkkgllimmnn.5b511b5a296a656945a5892db,0011223333044122333564444477556888999955a8bbbb99cdaaebbb9ccdfaeeee9cggfaaehhhgggfiiejjkkllfiijjjkkll.d5851ab6a0465451133333333,0011223445001122346578899236657999ab366c799aab36dcef9ggbhhdceffggghhddeifggjjkddeiiiiijkklmmmnnijkkl.b6e246961999999996942476d,000112334450112233345556227789abb6277889aaa6677788acddeee888accccfeggghhcicfejjjkhhicfeljjkhhieeeljj.6ce4c905a98a2d545560856d5,01112223440051122336075777736607778833660099888aa6bbb888cca6bbddccceffggghiiceffggghhjjeekllhhhjjjek.c6ca42971135b0832f3411759,00011233440051222244605557228469abb7c28899aad7ccce99adddcceeaaaffgghhhaiiifggjhhkliiffmjhhkllllmmnnn.db491a5a6166666865a5892db,0011223344051111334465557788886659888abb6699888aabc99ddeeabbc9ffdeebbgccffhhiibgcjfkhiiilgcjjkkmmlll.ccccccc4cd4096aa26b55115b' };
+  var B62 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  var saved = KG.load(KEY) || {};
+  var level = saved.level || '6', g = saved.g || null, hist = [];
+
+  function transform(n, arr, t) {
+    var o = [];
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) {
+      var a = r, b = c, x;
+      if (t & 1) b = n - 1 - b;
+      if (t & 2) a = n - 1 - a;
+      if (t & 4) { x = a; a = b; b = x; }
+      o.push(arr[a * n + b]);
+    }
+    return o;
+  }
+  function newGame() {
+    var n = parseInt(level, 10), list = BANK[level].split(','), idx = Math.floor(Math.random() * list.length), i;
+    if (g && g.n === n && list.length > 1 && idx === g.idx) idx = (idx + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length;
+    var parts = list[idx].split('.'), owner = [], sol = [], cells = [], t = Math.floor(Math.random() * 8);
+    for (i = 0; i < n * n; i++) {
+      owner.push(B62.indexOf(parts[0].charAt(i)));
+      sol.push((parseInt(parts[1].charAt(i >> 2), 16) >> (3 - (i & 3))) & 1);
+      cells.push(0);
+    }
+    g = { n: n, idx: idx, owner: transform(n, owner, t), sol: transform(n, sol, t), cells: cells, done: false };
+    hist = [];
+  }
+  function nbs(i) {
+    var n = g.n, r = Math.floor(i / n), c = i % n, o = [];
+    if (r > 0) o.push(i - n); if (r < n - 1) o.push(i + n); if (c > 0) o.push(i - 1); if (c < n - 1) o.push(i + 1);
+    return o;
+  }
+  function check() {
+    var n = g.n, N = n * n, i, k, bad = {}, per = {}, regs = {}, nreg = 0, shaded = 0, full = 0, touch = 0, match = true;
+    for (i = 0; i < N; i++) {
+      if (!regs[g.owner[i]]) { regs[g.owner[i]] = 1; nreg++; }
+      if ((g.cells[i] === 1 ? 1 : 0) !== g.sol[i]) match = false;
+      if (g.cells[i] !== 1) continue;
+      shaded++;
+      per[g.owner[i]] = (per[g.owner[i]] || 0) + 1;
+      var nb = nbs(i), s = [];
+      for (k = 0; k < nb.length; k++) if (g.cells[nb[k]] === 1) s.push(nb[k]);
+      if (s.length >= 2) { touch++; bad[i] = 1; for (k = 0; k < s.length; k++) bad[s[k]] = 1; }
+    }
+    for (k in per) if (per.hasOwnProperty(k) && per[k] > 2) full++;
+    for (i = 0; i < N; i++) if (g.cells[i] === 1 && per[g.owner[i]] > 2) bad[i] = 1;
+    return { bad: bad, shaded: shaded, want: 2 * nreg, full: full, touch: touch, match: match };
+  }
+
+  function render() {
+    var n = g.n, st = check(), i;
+    if (st.match) g.done = true;
+    KG.text(KG.$('status'), g.done ? 'Solved — well done!' : 'Shaded: ' + st.shaded + ' of ' + st.want +
+      (st.full ? ' · a region has too many' : '') + (st.touch ? ' · a square touches two shaded' : ''));
+    var W = Math.min((window.innerWidth || 600) - 24, (window.innerHeight || 800) - 260, 600), S = Math.floor(W / n) - 2, h = ['<table class="nr">'];
+    for (i = 0; i < n * n; i++) {
+      if (i % n === 0) h.push('<tr>');
+      var v = g.cells[i], cls = '', inner = '';
+      if (v === 1) {
+        if (st.bad[i]) { var d = Math.round(S * 0.6), o = Math.round((S - d) / 2); cls = 'bad'; inner = '<div class="blk" style="left:' + o + 'px;top:' + o + 'px;width:' + d + 'px;height:' + d + 'px"></div>'; }
+        else cls = 'sh';
+      } else if (v === 2) {
+        var e = Math.max(6, Math.round(S * 0.2)), f = Math.round((S - e) / 2);
+        inner = '<div class="dt" style="left:' + f + 'px;top:' + f + 'px;width:' + e + 'px;height:' + e + 'px"></div>';
+      }
+      h.push('<td data-sq="' + i + '" class="' + cls + '" style="' + PZ.cageBorders(n, g.owner, i) + '"><div class="in" style="width:' + S + 'px;height:' + S + 'px">' + inner + '</div></td>');
+      if (i % n === n - 1) h.push('</tr>');
+    }
+    h.push('</table>');
+    KG.$('board').innerHTML = h.join('');
+    KG.save(KEY, { level: level, g: g });
+  }
+  KG.$('board').onclick = function (e) {
+    var v = KG.attrFromEvent(e, KG.$('board'), 'data-sq');
+    if (v === null || g.done) return;
+    var p = parseInt(v, 10);
+    hist.push([p, g.cells[p]]);
+    g.cells[p] = (g.cells[p] + 1) % 3;
+    render();
+  };
+  KG.$('undoBtn').onclick = function () { if (hist.length && !g.done) { var h = hist.pop(); g.cells[h[0]] = h[1]; render(); } };
+  KG.$('clearBtn').onclick = function () { if (g.done) return; for (var i = 0; i < g.cells.length; i++) g.cells[i] = 0; hist = []; render(); };
+  KG.$('newBtn').onclick = function () { newGame(); render(); };
+  KG.buttonGroup('levels', level, function (v) { level = v; newGame(); render(); });
+  window.onresize = render;
+  if (!g || String(g.n) !== level || !g.owner || !g.sol) newGame();
+  render();
+})();
+</script>
+</body>
+</html>
