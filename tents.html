@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Kindle Tents</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .tn { border-collapse: collapse; margin: 0 auto; }
+  .tn td { padding: 0; text-align: center; vertical-align: middle; border: 1px solid #000; background: #fff; font-family: Arial, Helvetica, sans-serif; }
+  .tn td.ct { border: 0; font-weight: bold; }
+  .tn td.ct.ok { font-weight: normal; text-decoration: line-through; }
+  .tn td.ct.over { background: #000; color: #fff; }
+  .tn td.bad { background: #bbb; }
+  .tn .tree { margin: 0 auto; background: #bbb; border: 3px solid #000; border-radius: 50%; -webkit-border-radius: 50%; }
+  .tn .tent { margin: 0 auto; width: 0; height: 0; border-style: solid; border-color: transparent transparent #000 transparent; }
+  .tn .dot { margin: 0 auto; background: #000; border-radius: 50%; -webkit-border-radius: 50%; }
+  button { font-size: 18px; }
+  .help, .controls { font-size: 17px; }
+</style>
+</head>
+<body>
+<div class="top"><a href="index.html">&larr; Home</a><span class="title">Tents</span></div>
+<div class="controls" id="levels"><button data-v="6">6&times;6</button><button data-v="8">8&times;8</button><button data-v="10">10&times;10</button></div>
+<div id="status" class="status"></div>
+<div id="board"></div>
+<div class="controls"><button id="undoBtn">Undo</button><button id="clearBtn">Clear</button><button id="newBtn">New Puzzle</button></div>
+<p class="help">Tents. Put one tent next to each tree (above, below, left or right of it), so that every tree has its own
+tent. Tents never touch each other, not even at a corner. The numbers at the end of each row and under each column say how
+many tents are in that row or column. Every puzzle has exactly one solution. Tap a square: empty &rarr; tent &rarr; dot
+(your note: no tent) &rarr; empty. A grey square holds a tent that touches another tent or has no tree next to it. A
+number is struck through when its row or column has the right number of tents, and turns black when it has too many.</p>
+<script src="common.js"></script>
+<script>
+(function () {
+  var KEY = 'kg-tents';
+  /* Puzzle bank made offline with tools/gen-tents.js; each entry has exactly one solution (checked by test/tents.test.js).
+     One string per puzzle, row by row: 'T' tree, 'A' tent of the solution, '.' empty. */
+  var BANK = /*BANK-START*/{"6":[
+".TA...A.....T.....AT.A..T..T.TA..ATA",
+"..TA......TA...AT..A...A.T...TAT.TA.",
+"A...T.T.A.A...T.......ATAT..T...ATA.",
+".....A.....TATAT.A.....T...T..TA.ATA",
+"T.T..TA.A..A.....T...ATATA..T.....A.",
+".A..A..T..TTT....AA..A.....T.TAT...A",
+"AT..A...A.T.ATT.AT........T.AT..A...",
+"AT.......A..AT.T..TTA...A..T.T...A.A",
+"....TA.TTA...A...A...A.T...TTATA....",
+"...ATTAT...A.TA...AT..T.....A.AT....",
+"ATATTA....T..T..A..A............ATTA",
+"..TATA.A.....T........AT.ATT.....ATA",
+"AT.A.....TTAA...T.T...A..TA.......TA",
+".....AA.A..TT.TTA...AT........AT..TA",
+"A....TT..ATAAT....T.ATATA...........",
+".TA.AT......AT.......A.A..TT.T..ATA.",
+"AT...T..TA.A.A.....T.AT.........ATAT",
+"..AT..ATT.A.T.A.T.A......T..A..A..T.",
+"....TATA......T...A.ATA.T......TATA.",
+"A..AT.T.T..A..A..T....AT.A.....T..TA",
+"ATAT......ATATA...TT.....ATA........",
+"T.....A..AT....TTATA.A.T.....A..AT..",
+"...TA.AT...TTTA..AA.......ATA.....T.",
+"....ATTA.......TA.ATAT..T...TAA.....",
+"TA.ATA...T......A.TA..T.....AT.AT...",
+".AT..A.....TTTATA.A........AT.TA....",
+".AT.T.T...A.A.......TA.T.....AAT.AT.",
+"AT.....T.TA..A....T.TA..A...TA..AT..",
+".TA........A.....T.A.AT.TT....ATATA.",
+"...AT.TA........AT.A.....T.T.AAT.A.T"],
+"8":[
+"...T..TA.ATA....T....ATTA.A....A..T.TA...TA......T..T.TA.A..A...",
+".....AT...TA....T.T..AT.A.A...TA.....A.TT.AT.T.AA...........ATAT",
+"T..A..TAA..T.A.......T..A..TA..ATTA....T.....ATA..TA.T.......AT.",
+"TA.AT.........AT..T.A...ATA.T......T.TA....A...T.AT....A...ATAT.",
+"......A.ATAT..TT.......A.AT..AT....T.......A..A...T.T.T.ATA.ATA.",
+"..AT..TA....AT..TA.....TT...A..AA.A.T.....TTA.A...T..TT...A..A..",
+".A.....A.T.ATATTA.......T...ATAT.AT...........TA.A.TA....T....AT",
+"..T.....ATA.A.TA....T....AT...AT...A...TAT.TT..A....A..T.TA....A",
+"AT.T...T...A...AT.......A.....TATTA.T...A...ATA.........TA.AT.AT",
+".ATA...A...T...T.T.T.A...A.A.T.........AT..A.ATTA..T...A..AT...T",
+"ATTA..A.......T...AT...A....TA.T.A.A.....T.T..T...A.ATA.ATT.....",
+".....A.....A.TTA.A.T.....T.TA....TA...A.A..TA.T.T..T...AAT.A...T",
+"T.TATA..A....T....TA.A..AT......T..AT.A.A.....T.....A.T.TA..T.A.",
+"TATA.T.T.....A.AT.......A...AT.........A.AT.A..T....T...TATA.AT.",
+"TA...AT...T...TA..A.TA..AT.......TTA..TA.A......T.......A.TA.TA.",
+"ATTA........TA.....A...T...T...A.ATATA.......T..ATAT.T.A.....A.T",
+"A.TA..TAT....T.TAT...A.AT......TA......A....A....A..T....T.TATA.",
+".ATA...T...TTA.A..........ATA.....T...A.T.ATA.T.A.T...TA....TA..",
+"TA........TA..A.A.....T.T.T...ATATA.A.......T.TA.A.....T.T..AT.A",
+".A.AT.A..T....T.T...A...ATA.T...T.T..A..A.A..TT.....A.A.TA..T...",
+".TA.TATA..........TA..........TA...ATA..AT...TTAT.T..A..A.A..T..",
+"..A.A...A.T.T...T....TA.AT..A.......T.TAA.......T.AT.A..AT...TTA",
+"..ATATTA.....T....AT.A.A.......T......TA.T.A.....A.T...T..TA.ATA",
+".ATAT...T.....A.A.AT..T.....ATA.AT..T.........AT...A....TA.T..AT",
+"T...TA..A.AT....T..T....A..A.ATA.......TATA....TT..TA..A.TA.....",
+"..TATA.AAT.....T..A..ATA..T..T......ATA.....T...T....A..A.TA.T..",
+".TA..AT.A.......TTA.TATA.....T.....A.A.....T....TA...ATA..TA.T..",
+"......T.A...A.A.T...T......A.A.TA..T.T.AT...TA..T.TA.TTAA....A..",
+".A..AT.T.T.....AA..AT...T....AT.T......AATA..A.T.....T..TA....TA",
+"..T.ATTA..A........TATA..TA.....A.T.ATATT.A.....A.......TTA....."],
+"10":[
+"..A.T...TAA.T.A..AT.T.......TA.........T.ATA.TA..A.T.......TTA..TA.A.AT..AT..T..A..T..ATA....A..T...",
+".....AT.ATATAT....T.....A.A.A...ATTTT.....T..A....ATA.....A...T.....T...A..A....ATT..T...T..A..ATATA",
+"AT.....A.A..A..A.T.TT.T..T...AA.....AT.T...TA...A.AT....ATT....TA...........AT..A.ATT..T.AT...A..A.T",
+".TA...ATA.....A.T.T..AT.T.A.A.......T.....TA...ATAAT..TA.T...TA........T....A.TA.A.AT.TT......TA.A..",
+".T.TA......A..TTA.TA....A...T..TA.....A...T..AT...ATA.....T.T.....T.A.A.TA..A........T....TATA.ATATA",
+".AT..ATT.....AT..A.A...T.A...TA..A.T...TT........AA.A...TA..T.T..A..TATA...T.........A.T.TTA...T.A.A",
+"AT...........ATATTA....T......A..A..ATT.T.......A.A.TA.A....T...TT..TAATT.A.AT....A...TTA....TA.A...",
+".....ATA.TATA..T...AT...ATAT.T.A.......A.T.........ATTA.A.A.......T.T...T....AT.A.A.AT....T.....ATAT",
+".A..A.TA.A.T..T....T.....T.T..TA.T.A.ATA...A...........TA.TA.A..AT.....T...TA.TA..AT...T.......ATATA",
+"..TA....TAA....TA...T.A.AT....A.T....ATAT..AT..T..........T.TTA..A..A.A...TT....T...A.A..TA.AT..T..A",
+"..ATTTA..A....A....T..A....TA.A.T.TA....TT......A..ATATA..T...........AT..AT.TA.T..T.....TA..A..TA.A",
+".ATATA.........T.TA..AT.TA.......T....TA.T.A..A..T.A....TT.A.....ATA...A........TT...ATA..A.AT...TTA",
+"....TTA.ATAT..A....T..AT..AT.A........T..T...A..A..A.T.T.T.T.T.A...A.A.A...AT.........TA.AATAT.....T",
+"ATATTA..ATT.........A.TA..AT........T.TA......A..TATATT....A....A.AT............ATAT....AT....ATAT..",
+"T.A....ATAA.T...TTT.....T.A.A...ATA...........TA.....ATA....TA...T...A...T.AT..TA..A.TTA..T....A..TA",
+"A.A..T..A.T.T..A..T...TA......TA...TA.TA.........TA.ATAT...AT.........AT..ATATA...AT..T..T.....AT..A",
+".T..A.ATTA.A..T.....T.T..T....A.A..ATATA......T...TA....A..A....A.T..T....T.ATA..AT...T.......ATA.AT",
+"....A...A..AT.T...T...TATA.ATAA......T..T......TA..A..AT.....T..........ATA.AT.A...TT....TAT.A..TATA",
+"..T....A.T..A..ATT.A..........ATATTATA.AT........TATA.T....TT...A.TA.AA.........T...AT.ATTA........A",
+"....A..ATA....T....TT.A.AT.AT.A.T.T...TA..ATA..AT.............A...ATA.A.T.....TTT.T.AT.A.A..A....T..",
+"TTATA.TA..A....T..TA.....A.....TA...TA.A....TA...TA.....T.ATT.....A....TA.AT....A......ATAT...TA...T",
+"AT....TATA..ATA.....A.T..T.TA.TTA..A.........TTA..TA.ATA..........TA.A.AT......T...ATTA..........TA.",
+".ATAT....A.........T.TA...........ATATA.AT......T.T.AT..T.ATA.T...A.....A.A...A.AT..T...T..TA.AT.TA.",
+"ATA...A..A..TTA.T..T.AT.....TA.....TA...AT.A...TA.T..TT.....A.A.A.......T..T....A..ATA.TTAT......A..",
+"...ATA....A..T....ATT.TA..T.........A..T.ATAT....A......AT...A..T.T.A..T..A.A.T.ATAT....TA.....ATAT.",
+".TA..AT.ATA.........T....TATA.A.TA....T.T...TA..A...TA.......A.T.....A.T.A..A..T......T...AT.ATTATA.",
+"A.T.....TAT.ATATA.............TATA.T.TA...T..A....A.A....AT.T........A.TA.TTA..T....A.T....AT...A.TA",
+"AT.ATTA..A.....T...T..AT.A.T.........ATA.ATA.A.....T...T.T.A..ATT..A.TA...A....TT.....AT.A....AT....",
+"TTA.AT..TAA...T.AT......A....T.....TA..AAT.AT...T.........A.....AT....ATAT...TA...T.....T...ATA.ATA.",
+".T.T.......A.ATA..AT..........AT.A..ATA....T..T....T.A.A..T..A.T.T..A....TA.A..TTTA...T..AA..TA..AT."]}/*BANK-END*/;
+  var saved = KG.load(KEY) || {};
+  var level = saved.level || '6', pz = saved.pz || null, cells = saved.cells || null, last = saved.last || {};
+  var hist = [], done = false;
+
+  /* Square index of (r, c) after symmetry t (0..7) on an n x n grid. */
+  function tmap(n, t, r, c) {
+    var rr = r, cc = c, x;
+    if (t & 4) { x = rr; rr = cc; cc = x; }
+    if (t & 1) rr = n - 1 - rr;
+    if (t & 2) cc = n - 1 - cc;
+    return rr * n + cc;
+  }
+  function newGame() {
+    var list = BANK[level], n = parseInt(level, 10), k = Math.floor(Math.random() * list.length), i, r, c;
+    if (list.length > 1 && k === last[level]) k = (k + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length;
+    last[level] = k;
+    var e = list[k], t = Math.floor(Math.random() * 8), tree = [], sol = [], rows = [], cols = [];
+    for (i = 0; i < n * n; i++) { tree.push(0); sol.push(0); }
+    for (i = 0; i < n; i++) { rows.push(0); cols.push(0); }
+    for (r = 0; r < n; r++) for (c = 0; c < n; c++) {
+      var ch = e.charAt(r * n + c), d = tmap(n, t, r, c);
+      if (ch === 'T') tree[d] = 1;
+      if (ch === 'A') { sol[d] = 1; rows[Math.floor(d / n)]++; cols[d % n]++; }
+    }
+    pz = { n: n, tree: tree, sol: sol, rows: rows, cols: cols };
+    cells = [];
+    for (i = 0; i < n * n; i++) cells.push(0);
+    hist = []; done = false;
+  }
+
+  /* Tents that touch another tent, or have no tree beside them. */
+  function badTents() {
+    var n = pz.n, bad = {}, i, dr, dc;
+    for (i = 0; i < n * n; i++) {
+      if (cells[i] !== 1) continue;
+      var r = Math.floor(i / n), c = i % n, tree = false;
+      for (dr = -1; dr <= 1; dr++) for (dc = -1; dc <= 1; dc++) {
+        var rr = r + dr, cc = c + dc;
+        if ((dr || dc) && rr >= 0 && rr < n && cc >= 0 && cc < n && cells[rr * n + cc] === 1) bad[i] = 1;
+        if ((dr === 0) !== (dc === 0) && rr >= 0 && rr < n && cc >= 0 && cc < n && pz.tree[rr * n + cc]) tree = true;
+      }
+      if (!tree) bad[i] = 1;
+    }
+    return bad;
+  }
+
+  function countCell(have, want, S, fs) {
+    var cls = 'ct' + (have === want ? ' ok' : have > want ? ' over' : '');
+    return '<td class="' + cls + '" style="width:' + S + 'px;height:' + S + 'px;font-size:' + fs + 'px">' + want + '</td>';
+  }
+
+  function render() {
+    var n = pz.n, i, r, c, placed = 0, trees = 0, same = true, bad = badTents(), rowHave = [], colHave = [];
+    for (i = 0; i < n; i++) { rowHave.push(0); colHave.push(0); }
+    for (i = 0; i < n * n; i++) {
+      if (pz.tree[i]) trees++;
+      if (cells[i] === 1) { placed++; rowHave[Math.floor(i / n)]++; colHave[i % n]++; }
+      if ((cells[i] === 1) !== (pz.sol[i] === 1)) same = false;
+    }
+    if (same) done = true;
+    KG.text(KG.$('status'), done ? 'Solved \u2014 well done!' : 'Tents: ' + placed + ' of ' + trees);
+    var W = Math.min((window.innerWidth || 600) - 24, (window.innerHeight || 800) - 300, 600);
+    var WW = Math.min((window.innerWidth || 600) - 24, 600);
+    var S = Math.max(26, Math.floor(W / (n + 1)) - 2);
+    S = Math.max(S, Math.min(44, Math.floor(WW / (n + 1)) - 2));
+    var fs = Math.round(S * 0.5);
+    var tr = Math.round(S * 0.32), th = Math.round(S * 0.55), ds = Math.max(6, Math.round(S * 0.16)), tw = Math.round(S * 0.5);
+    var h = ['<table class="tn">'];
+    for (r = 0; r < n; r++) {
+      h.push('<tr>');
+      for (c = 0; c < n; c++) {
+        i = r * n + c;
+        var inner = '';
+        if (pz.tree[i]) inner = '<div class="tree" style="width:' + tw + 'px;height:' + tw + 'px"></div>';
+        else if (cells[i] === 1) inner = '<div class="tent" style="border-width:0 ' + tr + 'px ' + th + 'px ' + tr + 'px"></div>';
+        else if (cells[i] === 2) inner = '<div class="dot" style="width:' + ds + 'px;height:' + ds + 'px"></div>';
+        h.push('<td data-sq="' + i + '"' + (bad[i] ? ' class="bad"' : '') + ' style="width:' + S + 'px;height:' + S + 'px">' + inner + '</td>');
+      }
+      h.push(countCell(rowHave[r], pz.rows[r], S, fs));
+      h.push('</tr>');
+    }
+    h.push('<tr>');
+    for (c = 0; c < n; c++) h.push(countCell(colHave[c], pz.cols[c], S, fs));
+    h.push('<td class="ct"></td></tr></table>');
+    KG.$('board').innerHTML = h.join('');
+    KG.save(KEY, { level: level, pz: pz, cells: cells, last: last });
+  }
+
+  KG.$('board').onclick = function (e) {
+    var v = KG.attrFromEvent(e, KG.$('board'), 'data-sq');
+    if (v === null || done) return;
+    var p = parseInt(v, 10);
+    if (pz.tree[p]) return;
+    hist.push([p, cells[p]]);
+    cells[p] = (cells[p] + 1) % 3;
+    render();
+  };
+  KG.$('undoBtn').onclick = function () {
+    if (!hist.length || done) return;
+    var h = hist.pop();
+    cells[h[0]] = h[1];
+    render();
+  };
+  KG.$('clearBtn').onclick = function () {
+    if (done) return;
+    for (var i = 0; i < cells.length; i++) cells[i] = 0;
+    hist = [];
+    render();
+  };
+  KG.$('newBtn').onclick = function () { newGame(); render(); };
+  KG.buttonGroup('levels', level, function (v) { level = v; newGame(); render(); });
+  window.onresize = render;
+  if (!pz || !cells || String(pz.n) !== level) newGame();
+  render();
+})();
+</script>
+</body>
+</html>

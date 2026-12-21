@@ -64,6 +64,7 @@ A "Kindle Home" page of light games for the Kindle web browser (and any other e-
 - **Nurikabe**, **Fillomino** and **Kakuro**: Japanese logic puzzles, each with exactly one solution
 - **Heyawake**: shade squares so each numbered room has its count, black squares never touch, white stays joined and no white line spans three rooms
 - **Ripple Effect**, **Numberlink** and **Masyu**: Japanese logic puzzles (6×6 to 10×10, 5×5 to 9×9 and 6×6 to 10×10), each with exactly one solution
+- **Tents**, **Mosaic** (Fill-a-Pix) and **Aquarium**: logic puzzles in 6×6, 8×8 and 10×10, each with exactly one solution
 - **Hasami Shogi**: Japanese "sandwich chess" on a 9×9 board (rook moves, sandwich and corner captures; win by capturing all or leading by 3), against the computer or a friend
 - **Hành Trình**: a turn-based adventure on a brick-game grid; walk through nine areas of woods, river, marsh and hills to bring three seeds home
 
