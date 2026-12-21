@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Kindle Fillomino</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .fo { border-collapse: collapse; margin: 0 auto; border: 3px solid #000; }
+  .fo td { padding: 0; border: 1px solid #000; font-family: Georgia, serif; }
+  .fo .in { position: relative; overflow: hidden; }
+  .fo .num { position: absolute; left: 0; right: 0; top: 0; text-align: center; }
+  .fo .giv { font-weight: bold; background: #bbb; }
+  .fo .usr { font-style: italic; }
+  .fo .sel, .fo .bad { background: #000; color: #fff; }
+  .fo .bad { text-decoration: underline; }
+  .fo .bt, .fo .bb { position: absolute; left: 0; right: 0; height: 3px; background: #000; }
+  .fo .bl, .fo .br { position: absolute; top: 0; bottom: 0; width: 3px; background: #000; }
+  .fo .bt { top: 0; } .fo .bb { bottom: 0; } .fo .bl { left: 0; } .fo .br { right: 0; }
+  .fo .sel .bt, .fo .sel .bb, .fo .sel .bl, .fo .sel .br, .fo .bad .bt, .fo .bad .bb, .fo .bad .bl, .fo .bad .br { background: #fff; }
+  .npad { text-align: center; margin: 6px 0; }
+  .npad button { width: 48px; height: 48px; font-size: 22px; font-weight: bold; margin: 2px; padding: 0; }
+</style>
+</head>
+<body>
+<div class="top"><a href="index.html">&larr; Home</a><span class="title">Fillomino</span></div>
+<div class="controls" id="sizes">
+  <button data-v="5">5&times;5</button><button data-v="6">6&times;6</button><button data-v="8">8&times;8</button>
+</div>
+<div id="status" class="status"></div>
+<div id="board"></div>
+<div class="npad" id="pad"></div>
+<div class="controls">
+  <button id="checkBtn">Check</button><button id="hintBtn">Hint</button><button id="undoBtn">Undo</button><button id="newBtn">New</button>
+</div>
+<p class="help">Fill every square with a number. Squares with the same number that touch side by side form a group,
+and each group must have exactly that many squares: a 3 sits in a group of three 3s, a 1 stands alone. So two groups
+of the same size never touch along a side. Grey squares are given. Tap a square, then a number (&times; clears it).
+Thick lines appear between different numbers, so finished groups show as shapes. <b>Check</b> blackens wrong
+numbers. Every puzzle has exactly one solution. Your puzzle is saved automatically.</p>
+<script src="common.js"></script>
+<script>
+(function () {
+  var KEY = 'kg-fillomino', MAXV = 9;
+  var boardEl = KG.$('board'), statusEl = KG.$('status'), padEl = KG.$('pad');
+  var saved = KG.load(KEY) || {};
+  var size = saved.size || '5', g = saved.g || null, hist = saved.hist || [], sel = -1, bad = {}, msg = '';
+
+  function nbrs(n) {
+    var out = [], i;
+    for (i = 0; i < n * n; i++) {
+      var r = Math.floor(i / n), c = i % n, l = [];
+      if (r > 0) l.push(i - n);
+      if (r < n - 1) l.push(i + n);
+      if (c > 0) l.push(i - 1);
+      if (c < n - 1) l.push(i + 1);
+      out.push(l);
+    }
+    return out;
+  }
+
+  /* ---- Solver. giv: 0 or a number per square. Counts fillings (numbers 1..maxV) where every group of equal
+     touching numbers has exactly that many squares. Returns the count (up to limit) or -1 when out of steps.
+     Up to limit solutions are copied into outs. ---- */
+  function countSolutions(n, giv, maxV, limit, budget, outs, last) {
+    var N = n * n, NBL = nbrs(n), nb = [], deg = [], val = giv.slice(), i, j;
+    var comp = [], cSize = [], room = [], rid = [], area = [], stack = [], ok = [], adjFull = [], masks = [], hasV = [];
+    for (i = 0; i < N; i++) {
+      deg.push(NBL[i].length);
+      for (j = 0; j < 4; j++) nb.push(j < NBL[i].length ? NBL[i][j] : 0);
+      comp.push(-1); rid.push(0); area.push(0); stack.push(0); ok.push(0); adjFull.push(0); masks.push(0);
+    }
+    for (i = 0; i <= maxV * N + N; i++) room.push(0);
+    for (i = 0; i <= maxV; i++) hasV.push(0);
+    var steps = 0, count = 0, gaveUp = false;
+
+    // Flood the squares marked in ok; room[base + i] = size of the area holding i. False if an unfinished group lacks room.
+    function flood(base, v) {
+      var i, j, sp, top, q, cnt, grp;
+      for (i = 0; i < N; i++) rid[i] = -1;
+      for (i = 0; i < N; i++) {
+        if (!ok[i] || rid[i] >= 0) continue;
+        cnt = 0; grp = 0; sp = 0; stack[sp++] = i; rid[i] = i;
+        while (sp) {
+          top = stack[--sp]; cnt++;
+          if (val[top]) grp = 1;
+          for (j = top * 4; j < top * 4 + deg[top]; j++) { q = nb[j]; if (ok[q] && rid[q] < 0) { rid[q] = i; stack[sp++] = q; } }
+        }
+        if (grp && cnt < v) return false;
+        area[i] = cnt;
+      }
+      for (i = 0; i < N; i++) room[base + i] = ok[i] ? area[rid[i]] : 0;
+      return true;
+    }
+    // Label groups, then for each number v the size of the area where a group of v could still lie.
+    function label() {
+      var nc = 0, i, j, sp, top, v, q, sz;
+      for (i = 0; i < N; i++) { comp[i] = -1; adjFull[i] = 0; }
+      for (v = 0; v <= maxV; v++) hasV[v] = 0;
+      cSize.length = 0;
+      for (i = 0; i < N; i++) {
+        if (!val[i] || comp[i] >= 0) continue;
+        v = val[i]; sz = 0; sp = 0; stack[sp++] = i; comp[i] = nc;
+        while (sp) {
+          top = stack[--sp]; sz++;
+          for (j = top * 4; j < top * 4 + deg[top]; j++) { q = nb[j]; if (val[q] === v && comp[q] < 0) { comp[q] = nc; stack[sp++] = q; } }
+        }
+        if (sz > v) return false;
+        cSize.push(sz); nc++;
+        hasV[v] = 1;
+      }
+      for (i = 0; i < N; i++) {
+        if (!val[i] || cSize[comp[i]] !== val[i]) continue;
+        for (j = i * 4; j < i * 4 + deg[i]; j++) adjFull[nb[j]] |= 1 << val[i];
+      }
+      // Empty pockets serve every number that has no group on the board yet.
+      for (i = 0; i < N; i++) ok[i] = val[i] ? 0 : 1;
+      flood(0, 0);
+      for (v = 1; v <= maxV; v++) {
+        var base = v * N;
+        if (!hasV[v]) { for (i = 0; i < N; i++) room[base + i] = room[i]; continue; }
+        for (i = 0; i < N; i++) ok[i] = val[i] ? (val[i] === v && cSize[comp[i]] < v ? 1 : 0) : ((adjFull[i] >> v) & 1 ? 0 : 1);
+        if (!flood(base, v)) return false;
+      }
+      return true;
+    }
+    // Bit mask of numbers that cannot go in empty square i.
+    function banned(i) {
+      var m = adjFull[i], j, k, v, tot, q, e = i * 4 + deg[i];
+      for (v = 1; v <= maxV; v++) if (room[v * N + i] < v) m |= 1 << v;
+      for (j = i * 4; j < e; j++) {
+        v = val[nb[j]];
+        if (!v || (m & (1 << v))) continue;
+        tot = 1;
+        for (k = i * 4; k < e; k++) {
+          q = nb[k];
+          if (val[q] !== v) continue;
+          var dup = false;
+          for (var t = i * 4; t < k; t++) if (comp[nb[t]] === comp[q]) { dup = true; break; }
+          if (!dup) tot += cSize[comp[q]];
+        }
+        if (tot > v) m |= 1 << v;
+      }
+      return m;
+    }
+    function rec() {
+      if (++steps > budget) { gaveUp = true; return true; }
+      if (!label()) return false;
+      var best = -1, bestM = 0, bestC = 99, i, j, v, m, c;
+      for (i = 0; i < N; i++) {
+        if (val[i]) continue;
+        m = banned(i); masks[i] = m; c = 0;
+        for (v = 1; v <= maxV; v++) if (!(m & (1 << v))) c++;
+        if (!c) return false;
+        if (c < bestC) { bestC = c; best = i; bestM = m; }
+      }
+      if (best < 0) {
+        count++;
+        if (outs) outs.push(val.slice());
+        return count >= limit;
+      }
+      // An unfinished group with only one square it can grow into forces that square.
+      if (bestC > 1) {
+        var exp = [], ne = [];
+        for (i = 0; i < cSize.length; i++) { exp.push(-1); ne.push(0); }
+        for (i = 0; i < N; i++) {
+          if (val[i]) continue;
+          for (j = i * 4; j < i * 4 + deg[i]; j++) {
+            var q = nb[j], k = comp[q];
+            if (k < 0 || cSize[k] === val[q] || (masks[i] & (1 << val[q])) || exp[k] === i) continue;
+            exp[k] = i; ne[k]++;
+          }
+        }
+        for (i = 0; i < N; i++) {
+          if (!val[i] || cSize[comp[i]] === val[i]) continue;
+          k = comp[i];
+          if (!ne[k]) return false;
+          if (ne[k] === 1) { best = exp[k]; bestM = ~(1 << val[i]); break; }
+        }
+      }
+      // Try the known answer's number last, so a second solution (if any) turns up quickly.
+      var lv = last ? last[best] : 0;
+      for (v = 1; v <= maxV + 1; v++) {
+        var w = v > maxV ? lv : v;
+        if (!w || (bestM & (1 << w)) || (v <= maxV && w === lv)) continue;
+        val[best] = w;
+        if (rec()) { val[best] = 0; return true; }
+      }
+      val[best] = 0;
+      return false;
+    }
+    rec();
+    return gaveUp ? -1 : count;
+  }
+
+  /* Random split into groups of 1..maxS squares, no two groups of the same size touching. */
+  function partition(n, maxS) {
+    var N = n * n, NB = nbrs(n), own = [], sizes = [], i, weights = [0, 1, 3, 4, 4, 3, 3, 2, 2, 1];
+    for (i = 0; i < N; i++) own.push(-1);
+    function pickSize() {
+      var tot = 0, s;
+      for (s = 1; s <= maxS; s++) tot += weights[s];
+      var x = Math.random() * tot;
+      for (s = 1; s <= maxS; s++) { x -= weights[s]; if (x < 0) return s; }
+      return maxS;
+    }
+    for (var p = 0; p < N; p++) {
+      if (own[p] >= 0) continue;
+      var ok = false, id = sizes.length;
+      for (var tries = 0; tries < 8 && !ok; tries++) {
+        var target = pickSize(), cells = [p], j, k;
+        own[p] = id;
+        while (cells.length < target) {
+          var front = [];
+          for (k = 0; k < cells.length; k++) {
+            var L = NB[cells[k]];
+            for (j = 0; j < L.length; j++) if (own[L[j]] < 0 && front.indexOf(L[j]) < 0) front.push(L[j]);
+          }
+          if (!front.length) break;
+          var q = front[Math.floor(Math.random() * front.length)];
+          own[q] = id; cells.push(q);
+        }
+        ok = true;
+        for (k = 0; k < cells.length && ok; k++) {
+          var M = NB[cells[k]];
+          for (j = 0; j < M.length; j++) if (own[M[j]] >= 0 && own[M[j]] !== id && sizes[own[M[j]]] === cells.length) { ok = false; break; }
+        }
+        if (!ok) for (k = 0; k < cells.length; k++) own[cells[k]] = -1;
+      }
+      if (!ok) return null;
+      sizes.push(cells.length);
+    }
+    var sol = [];
+    for (i = 0; i < N; i++) sol.push(sizes[own[i]]);
+    return sol;
+  }
+
+  function make(n) {
+    var N = n * n, maxS = n <= 5 ? 5 : (n <= 6 ? 6 : 7), budget = n <= 5 ? 1000 : (n <= 6 ? 300 : 100), i;
+    for (;;) {
+      var sol = partition(n, maxS);
+      if (!sol) continue;
+      var giv = sol.slice(), order = [];
+      for (i = 0; i < N; i++) order.push(i);
+      KG.shuffle(order);
+      // Take numbers away one by one while the solver can prove the answer is still unique.
+      for (i = 0; i < N; i++) {
+        var p = order[i], keep = giv[p];
+        giv[p] = 0;
+        if (countSolutions(n, giv, MAXV, 2, budget, null, sol) !== 1) giv[p] = keep;
+      }
+      if (countSolutions(n, giv, MAXV, 2, 5000, null) === 1) return { n: n, giv: giv, sol: sol };
+    }
+  }
+
+  /* ---- Game ---- */
+  function groups(cells, n) {
+    var N = n * n, NB = nbrs(n), comp = [], sizes = [], i, j;
+    for (i = 0; i < N; i++) comp.push(-1);
+    for (i = 0; i < N; i++) {
+      if (!cells[i] || comp[i] >= 0) continue;
+      var st = [i], sz = 0, id = sizes.length;
+      comp[i] = id;
+      while (st.length) {
+        var t = st.pop(); sz++;
+        for (j = 0; j < NB[t].length; j++) { var q = NB[t][j]; if (cells[q] === cells[i] && comp[q] < 0) { comp[q] = id; st.push(q); } }
+      }
+      sizes.push(sz);
+    }
+    return { comp: comp, sizes: sizes };
+  }
+  // Solved when every square is filled and every group has exactly as many squares as its number.
+  function isSolved() {
+    var c = g.cells, gr = groups(c, g.n), i;
+    for (i = 0; i < c.length; i++) if (!c[i] || gr.sizes[gr.comp[i]] !== c[i]) return false;
+    return true;
+  }
+  function render() {
+    var n = g.n, c = g.cells, i, empty = 0;
+    for (i = 0; i < c.length; i++) if (!c[i]) empty++;
+    KG.text(statusEl, g.done ? 'Solved — well done!' : empty + ' squares to fill' + (msg ? ' — ' + msg : ''));
+    var W = Math.min((window.innerWidth || 600) - 24, (window.innerHeight || 800) - 330, 600);
+    var S = Math.floor(W / n) - 1, fs = Math.round(S * 0.55), h = ['<table class="fo">'];
+    function edge(a, b) { return c[a] && c[b] && c[a] !== c[b]; }
+    for (i = 0; i < n * n; i++) {
+      var r = Math.floor(i / n), col = i % n, inner = '';
+      if (col === 0) h.push('<tr>');
+      var cls = 'in ' + (g.giv[i] ? 'giv' : 'usr') + (i === sel ? ' sel' : (bad[i] ? ' bad' : ''));
+      if (r > 0 && edge(i, i - n)) inner += '<div class="bt"></div>';
+      if (r < n - 1 && edge(i, i + n)) inner += '<div class="bb"></div>';
+      if (col > 0 && edge(i, i - 1)) inner += '<div class="bl"></div>';
+      if (col < n - 1 && edge(i, i + 1)) inner += '<div class="br"></div>';
+      if (c[i]) inner += '<div class="num" style="line-height:' + S + 'px;font-size:' + fs + 'px">' + c[i] + '</div>';
+      h.push('<td data-sq="' + i + '"><div class="' + cls + '" style="width:' + S + 'px;height:' + S + 'px">' + inner + '</div></td>');
+      if (col === n - 1) h.push('</tr>');
+    }
+    h.push('</table>');
+    boardEl.innerHTML = h.join('');
+    var keys = [];
+    for (i = 1; i <= MAXV; i++) keys.push('<button data-n="' + i + '">' + i + '</button>');
+    keys.push('<button data-n="0">&times;</button>');
+    padEl.innerHTML = keys.join('');
+    KG.save(KEY, { size: size, g: g, hist: hist });
+  }
+  function setCell(p, v) {
+    hist.push([p, g.cells[p]]);
+    if (hist.length > 200) hist.shift();
+    g.cells[p] = v;
+    delete bad[p];
+    g.done = isSolved();
+    if (g.done) sel = -1;
+  }
+
+  boardEl.onclick = function (e) {
+    var v = KG.attrFromEvent(e, boardEl, 'data-sq');
+    if (v === null || !g || g.done) return;
+    sel = parseInt(v, 10); msg = ''; render();
+  };
+  padEl.onclick = function (e) {
+    var v = KG.attrFromEvent(e, padEl, 'data-n');
+    if (v === null || !g || g.done) return;
+    if (sel < 0) { msg = 'tap a square first'; render(); return; }
+    if (g.giv[sel]) { msg = 'that number is given'; render(); return; }
+    var d = parseInt(v, 10);
+    msg = '';
+    setCell(sel, g.cells[sel] === d ? 0 : d);
+    render();
+  };
+  KG.$('checkBtn').onclick = function () {
+    if (!g || g.done) return;
+    bad = {}; var k = 0;
+    for (var i = 0; i < g.cells.length; i++) if (g.cells[i] && g.cells[i] !== g.sol[i]) { bad[i] = 1; k++; }
+    msg = k ? k + ' wrong (shown in black)' : 'no mistakes so far';
+    render();
+  };
+  KG.$('hintBtn').onclick = function () {
+    if (!g || g.done) return;
+    var p = sel >= 0 && g.cells[sel] !== g.sol[sel] ? sel : -1, i;
+    if (p < 0) for (i = 0; i < g.cells.length; i++) if (g.cells[i] !== g.sol[i]) { p = i; break; }
+    if (p < 0) return;
+    setCell(p, g.sol[p]);
+    if (!g.done) sel = p;
+    msg = 'filled one square';
+    render();
+  };
+  KG.$('undoBtn').onclick = function () {
+    if (!g || g.done || !hist.length) return;
+    var h = hist.pop();
+    g.cells[h[0]] = h[1]; sel = h[0]; bad = {}; msg = '';
+    render();
+  };
+  function busy() { return g && !g.done && hist.length; }
+  function fresh() {
+    KG.text(statusEl, 'Making a new puzzle…');
+    setTimeout(function () {
+      var pz = make(parseInt(size, 10));
+      g = { n: pz.n, giv: pz.giv, sol: pz.sol, cells: pz.giv.slice(), done: false };
+      hist = []; sel = -1; bad = {}; msg = '';
+      render();
+    }, 50);
+  }
+  KG.$('newBtn').onclick = function () {
+    if (busy() && !window.confirm('Start a new puzzle?')) return;
+    fresh();
+  };
+  KG.buttonGroup('sizes', size, function (v) {
+    if (busy() && !window.confirm('Start a new puzzle at this size?')) return false;
+    size = v; fresh();
+  });
+  window.onresize = function () { if (g) render(); };
+  window.FillominoGen = { make: make, count: countSolutions, partition: partition, maxV: MAXV };
+  if (!g || String(g.n) !== size) fresh(); else render();
+})();
+</script>
+</body>
+</html>
