@@ -13,6 +13,9 @@
   .nk .bad { background: #bbb; }
   .nk .sea.bad { background: #000; -webkit-box-shadow: inset 0 0 0 4px #fff; box-shadow: inset 0 0 0 4px #fff; }
   .nk .dt { position: absolute; background: #000; border-radius: 50%; -webkit-border-radius: 50%; }
+  /* E-ink: bigger text on this page's buttons, labels and help. */
+  button { font-size: 18px; }
+  .help, .controls { font-size: 17px; }
 </style>
 </head>
 <body>
@@ -367,8 +370,8 @@ squares). Every puzzle has exactly one solution.</p>
     var n = g.n, i, blank = 0;
     for (i = 0; i < n * n; i++) if (!g.cells[i]) blank++;
     KG.text(statusEl, g.done ? 'Solved!' : blank + ' blank squares' + (msg ? ' — ' + msg : ''));
-    var W = Math.min((window.innerWidth || 600) - 24, (window.innerHeight || 800) - 260, 600);
-    var S = Math.floor(W / n) - 1, fs = Math.round(S * 0.55), d = Math.round(S * 0.3), o = Math.floor((S - d) / 2), h = ['<table class="nk">'];
+    var W = Math.min((window.innerWidth || 600) - 24, (window.innerHeight || 800) - 260, 600), WW = Math.min((window.innerWidth || 600) - 24, 600);
+    var S = Math.max(Math.floor(W / n) - 1, Math.min(44, Math.floor(WW / n) - 1)), fs = Math.round(S * 0.55), d = Math.round(S * 0.3), o = Math.floor((S - d) / 2), h = ['<table class="nk">'];
     for (i = 0; i < n * n; i++) {
       if (i % n === 0) h.push('<tr>');
       var v = g.cells[i], inner = '';

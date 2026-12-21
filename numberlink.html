@@ -14,6 +14,9 @@
     background: #fff; color: #000; border: 3px solid #000; border-radius: 50%; -webkit-border-radius: 50%; }
   .nl .num.ok { background: #000; color: #fff; -webkit-box-shadow: 0 0 0 2px #fff; box-shadow: 0 0 0 2px #fff; }
   .nl .end { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border: 5px solid #000; }
+  /* E-ink: bigger text on this page's buttons, labels and help. */
+  button { font-size: 18px; }
+  .help, .controls { font-size: 17px; }
 </style>
 </head>
 <body>
@@ -126,8 +129,8 @@ pair is joined.</p>
     if (done) active = 0;
     KG.text(KG.$('status'), done ? 'Solved \u2014 every pair joined!' :
       'Pairs joined: ' + joined + ' of ' + pz.pairs + ' \u00b7 empty squares: ' + empty + (msg ? ' \u2014 ' + msg : ''));
-    var W = Math.min((window.innerWidth || 600) - 24, (window.innerHeight || 800) - 260, 600);
-    var S = Math.max(28, Math.floor(W / n) - 1), L = Math.max(6, Math.round(S * 0.24)), h = Math.floor(S / 2), a = h - Math.floor(L / 2);
+    var W = Math.min((window.innerWidth || 600) - 24, (window.innerHeight || 800) - 260, 600), WW = Math.min((window.innerWidth || 600) - 24, 600);
+    var S = Math.max(28, Math.floor(W / n) - 1, Math.min(44, Math.floor(WW / n) - 1)), L = Math.max(6, Math.round(S * 0.24)), h = Math.floor(S / 2), a = h - Math.floor(L / 2);
     var links = [];
     for (i = 0; i < n * n; i++) links.push({});
     for (k = 1; k <= pz.pairs; k++) {

@@ -20,6 +20,9 @@
   .fo .sel .bt, .fo .sel .bb, .fo .sel .bl, .fo .sel .br, .fo .bad .bt, .fo .bad .bb, .fo .bad .bl, .fo .bad .br { background: #fff; }
   .npad { text-align: center; margin: 6px 0; }
   .npad button { width: 48px; height: 48px; font-size: 22px; font-weight: bold; margin: 2px; padding: 0; }
+  /* E-ink: bigger text on this page's buttons, labels and help. */
+  button { font-size: 18px; }
+  .help, .controls { font-size: 17px; }
 </style>
 </head>
 <body>
@@ -279,8 +282,8 @@ numbers. Every puzzle has exactly one solution. Your puzzle is saved automatical
     var n = g.n, c = g.cells, i, empty = 0;
     for (i = 0; i < c.length; i++) if (!c[i]) empty++;
     KG.text(statusEl, g.done ? 'Solved — well done!' : empty + ' squares to fill' + (msg ? ' — ' + msg : ''));
-    var W = Math.min((window.innerWidth || 600) - 24, (window.innerHeight || 800) - 330, 600);
-    var S = Math.floor(W / n) - 1, fs = Math.round(S * 0.55), h = ['<table class="fo">'];
+    var W = Math.min((window.innerWidth || 600) - 24, (window.innerHeight || 800) - 330, 600), WW = Math.min((window.innerWidth || 600) - 24, 600);
+    var S = Math.max(Math.floor(W / n) - 1, Math.min(44, Math.floor(WW / n) - 1)), fs = Math.round(S * 0.55), h = ['<table class="fo">'];
     function edge(a, b) { return c[a] && c[b] && c[a] !== c[b]; }
     for (i = 0; i < n * n; i++) {
       var r = Math.floor(i / n), col = i % n, inner = '';

@@ -10,6 +10,9 @@
   .hs td { padding: 0; border: 1px solid #000; background: #bbb; }
   .hs .in { position: relative; }
   .ctr { position: absolute; }
+  /* E-ink: bigger text on this page's buttons, labels and help. */
+  button { font-size: 18px; }
+  .help, .controls { font-size: 17px; }
 </style>
 </head>
 <body>
@@ -313,8 +316,8 @@ var HS = (function () {
   }
 
   function render() {
-    var W = Math.min((window.innerWidth || 600) - 24, (window.innerHeight || 800) - 330, 640);
-    var S = Math.max(30, Math.floor(W / N) - 1), dsz = Math.round(S * 0.72), off = Math.round((S - dsz) / 2);
+    var W = Math.min((window.innerWidth || 600) - 24, (window.innerHeight || 800) - 330, 640), WW = Math.min((window.innerWidth || 600) - 24, 640);
+    var S = Math.max(30, Math.floor(W / N) - 1, Math.min(44, Math.floor(WW / N) - 1)), dsz = Math.round(S * 0.72), off = Math.round((S - dsz) / 2);
     var tg = targets(), h = ['<table class="hs">'], i;
     for (i = 0; i < N * N; i++) {
       if (i % N === 0) h.push('<tr>');

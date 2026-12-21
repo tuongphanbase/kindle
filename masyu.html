@@ -13,6 +13,9 @@
   .ms .cb { position: absolute; background: #000; border-radius: 50%; -webkit-border-radius: 50%; }
   .ms .pick { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-style: solid; border-color: #000; }
   .ms .pick2 { position: absolute; border: 2px solid #fff; }
+  /* E-ink: bigger text on this page's buttons, labels and help. */
+  button { font-size: 18px; }
+  .help, .controls { font-size: 17px; }
 </style>
 </head>
 <body>
@@ -141,8 +144,8 @@ square again to let go of it.</p>
 
   function render() {
     var n = g.n, chk = check(), p, d;
-    var W = Math.min((window.innerWidth || 600) - 24, (window.innerHeight || 800) - 250, 640);
-    var S = Math.max(28, Math.floor(W / n) - 1), half = Math.floor(S / 2);
+    var W = Math.min((window.innerWidth || 600) - 24, (window.innerHeight || 800) - 250, 640), WW = Math.min((window.innerWidth || 600) - 24, 640);
+    var S = Math.max(28, Math.floor(W / n) - 1, Math.min(44, Math.floor(WW / n) - 1)), half = Math.floor(S / 2);
     var lw = Math.max(5, Math.round(S * 0.2)), lo = half - Math.floor(lw / 2);
     var D = Math.round(S * 0.7), co = Math.floor((S - D) / 2), ring = Math.max(4, Math.round(S * 0.1));
     var fr = Math.max(5, Math.round(S * 0.09));

@@ -16,6 +16,9 @@
   .hy .num.ok { text-decoration: underline; }
   .hy .num.over span { border: 2px dashed #000; padding: 0 3px; }
   .hy .sh .num.over span { border-color: #fff; }
+  /* E-ink: bigger text on this page's buttons, labels and help. */
+  button { font-size: 18px; }
+  .help, .controls { font-size: 17px; }
 </style>
 </head>
 <body>
@@ -255,7 +258,7 @@ hollow. Check draws a line through every white run that crosses two thick lines.
     else if (check) st = check.length ? 'White runs crossing two thick lines: ' + check.length : (split ? 'White squares are cut apart' : 'No long white runs so far');
     else st = 'Numbered rooms right: ' + right + ' of ' + numbered + (nTouch ? ' \u00b7 black squares touch' : '') + (over ? ' \u00b7 too many in a room' : '') + (split ? ' \u00b7 white squares are cut apart' : '') + (runs.length ? ' \u00b7 white run crosses two thick lines' : '');
     KG.text(KG.$('status'), st);
-    var W = Math.min((window.innerWidth || 600) - 24, (window.innerHeight || 800) - 260, 640), S = Math.floor(W / n) - 2, h = ['<table class="hy">'];
+    var W = Math.min((window.innerWidth || 600) - 24, (window.innerHeight || 800) - 260, 640), WW = Math.min((window.innerWidth || 600) - 24, 640), S = Math.max(Math.floor(W / n) - 2, Math.min(44, Math.floor(WW / n) - 2)), h = ['<table class="hy">'];
     for (i = 0; i < N; i++) {
       if (i % n === 0) h.push('<tr>');
       var v = g.cells[i], k = g.owner[i], inner = '', cls = v === 1 && !touch[i] ? 'sh' : '';

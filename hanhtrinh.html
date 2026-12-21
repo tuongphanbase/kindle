@@ -6,27 +6,29 @@
 <title>Kindle Hanh Trinh</title>
 <link rel="stylesheet" href="style.css">
 <style>
-  /* This page uses five greys on purpose (#fff, #bbb, #888, #444, #000): e-ink shows 16 levels,
-     and five well-spaced ones stay easy to tell apart. Each tile also has its own shape. */
+  /* Only the shared palette (#fff, #bbb, #000), like the other games. Each tile has its own shape,
+     so tiles stay easy to tell apart without extra greys. */
   .map { border-collapse: collapse; margin: 0 auto; border: 3px solid #000; }
   .map td { padding: 0; }
   .t { position: relative; overflow: hidden; }
   .t div { position: absolute; }
-  .bar { text-align: center; font-size: 16px; margin: 2px 0; }
-  .bar b { font-size: 17px; }
+  .bar { text-align: center; font-size: 18px; margin: 2px 0; }
+  .bar b { font-size: 19px; }
   .hp { display: inline-block; width: 14px; height: 14px; border: 2px solid #000; margin: 0 1px; vertical-align: -2px; }
   .hp.on { background: #000; }
   .mini { display: inline-block; border-collapse: collapse; vertical-align: middle; margin-left: 8px; border: 2px solid #000; }
   .mini td { width: 12px; height: 10px; padding: 0; border: 1px solid #000; }
-  .mini .v { background: #888; }
+  .mini .v { background: #bbb; }
   .mini .here { background: #000; }
   .pad { text-align: center; margin: 4px 0; }
   .pad button { width: 84px; height: 54px; font-size: 24px; font-weight: bold; margin: 2px 4px; }
-  .pad .wait { font-size: 15px; font-weight: normal; }
-  .msg { text-align: center; font-size: 16px; min-height: 44px; margin: 4px auto; max-width: 520px; }
-  .legend { max-width: 520px; margin: 6px auto; font-size: 14px; }
+  .pad .wait { font-size: 18px; font-weight: normal; }
+  .msg { text-align: center; font-size: 18px; min-height: 44px; margin: 4px auto; max-width: 520px; }
+  .legend { max-width: 520px; margin: 6px auto; font-size: 16px; }
   .legend span.k { display: inline-block; margin: 2px 8px 2px 0; white-space: nowrap; }
   .legend .t { display: inline-block; vertical-align: middle; border: 1px solid #bbb; margin-right: 3px; }
+  button { font-size: 18px; }
+  .help, .controls { font-size: 17px; }
 </style>
 </head>
 <body>
@@ -138,27 +140,27 @@ Rice balls give back 2 hearts. If you run out of hearts you wake up in the villa
     var q = Math.round(s / 4), h = Math.round(s / 2), i;
     if (hero) return brick(s, '#000', '#000') + box(h - 3, h - 3, 6, 6, 'background:#fff;');
     if (foe) {
-      // Wolf: a grey brick with two black eyes. A hurt wolf has a white middle.
-      return brick(s, '#888', foe.hp > 1 ? '#888' : '#fff') +
+      // Wolf: a light grey brick (no black frame, unlike the elder) with two black eyes. A hurt wolf has a white middle.
+      return brick(s, '#bbb', foe.hp > 1 ? '#bbb' : '#fff') +
         box(q, q + 2, 5, 5, 'background:#000;') + box(s - q - 5, q + 2, 5, 5, 'background:#000;');
     }
     switch (ch) {
       case '.': return box(h - 2, h - 2, 4, 4, 'background:#bbb;');
-      case ',': return box(q - 2, h - 4, 4, 8, 'background:#888;') + box(h - 2, q, 4, 8, 'background:#888;') +
-                       box(s - q - 2, h - 2, 4, 8, 'background:#888;');
+      case ',': return box(q - 2, h - 4, 4, 8, 'background:#000;') + box(h - 2, q, 4, 8, 'background:#000;') +
+                       box(s - q - 2, h - 2, 4, 8, 'background:#000;');
       case 'T': return box(Math.round(s * 0.12), Math.round(s * 0.06), Math.round(s * 0.76), Math.round(s * 0.66),
-                       'background:#444;border-radius:50%;-webkit-border-radius:50%;') +
+                       'background:#bbb;border:2px solid #000;border-radius:50%;-webkit-border-radius:50%;') +
                        box(h - 3, Math.round(s * 0.68), 6, Math.round(s * 0.28), 'background:#000;');
-      case '#': return box(1, 1, s - 2, s - 2, 'background:#000;') + box(q, q, 5, 5, 'background:#888;');
-      case '~': return box(0, 0, s, s, 'background:#888;') + box(q, q, h, 3, 'background:#fff;') +
+      case '#': return box(1, 1, s - 2, s - 2, 'background:#000;') + box(q, q, 5, 5, 'background:#bbb;');
+      case '~': return box(0, 0, s, s, 'background:#bbb;') + box(q, q, h, 3, 'background:#fff;') +
                        box(2, s - q - 3, h, 3, 'background:#fff;');
-      case '=': return box(0, 0, s, s, 'background:#fff;border-left:4px solid #444;border-right:4px solid #444;') +
-                       box(4, q, s - 8, 3, 'background:#444;') + box(4, s - q - 3, s - 8, 3, 'background:#444;');
-      case 'h': return box(1, 1, s - 2, s - 2, 'background:#444;') + box(q, q, h, h, 'background:#fff;border:3px solid #000;');
+      case '=': return box(0, 0, s, s, 'background:#fff;border-left:4px solid #000;border-right:4px solid #000;') +
+                       box(4, q, s - 8, 3, 'background:#000;') + box(4, s - q - 3, s - 8, 3, 'background:#000;');
+      case 'h': return box(1, 1, s - 2, s - 2, 'background:#000;') + box(q, q, h, h, 'background:#fff;border:3px solid #000;');
       case '%':
         var o = '';
         for (i = 0; i < 3; i++) o += box(3 + i * Math.round((s - 10) / 3), 3, 4, s - 6, 'background:#000;-webkit-transform:skewX(' + (i % 2 ? 20 : -20) + 'deg);transform:skewX(' + (i % 2 ? 20 : -20) + 'deg);');
-        return box(0, Math.round(s * 0.45), s, 4, 'background:#888;') + o;
+        return box(0, Math.round(s * 0.45), s, 4, 'background:#000;') + o;
       case 'G': return brick(s, '#000', '#000') + box(h - 5, h - 7, 10, 10, 'background:#fff;border-radius:50%;-webkit-border-radius:50%;') +
                        box(h - 2, h, 4, 8, 'background:#fff;');
       case 'E': return brick(s, '#000', '#bbb') + box(h - 4, q, 8, 8, 'background:#000;border-radius:50%;-webkit-border-radius:50%;');

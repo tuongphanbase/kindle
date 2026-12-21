@@ -13,6 +13,9 @@
   .nr .bad { background: #bbb; }
   .nr .blk { position: absolute; background: #000; }
   .nr .dt { position: absolute; background: #000; border-radius: 50%; -webkit-border-radius: 50%; }
+  /* E-ink: bigger text on this page's buttons, labels and help. */
+  button { font-size: 18px; }
+  .help, .controls { font-size: 17px; }
 </style>
 </head>
 <body>
@@ -91,7 +94,7 @@ or more shaded squares.</p>
     if (st.match) g.done = true;
     KG.text(KG.$('status'), g.done ? 'Solved — well done!' : 'Shaded: ' + st.shaded + ' of ' + st.want +
       (st.full ? ' · a region has too many' : '') + (st.touch ? ' · a square touches two shaded' : ''));
-    var W = Math.min((window.innerWidth || 600) - 24, (window.innerHeight || 800) - 260, 600), S = Math.floor(W / n) - 2, h = ['<table class="nr">'];
+    var W = Math.min((window.innerWidth || 600) - 24, (window.innerHeight || 800) - 260, 600), WW = Math.min((window.innerWidth || 600) - 24, 600), S = Math.max(Math.floor(W / n) - 2, Math.min(44, Math.floor(WW / n) - 2)), h = ['<table class="nr">'];
     for (i = 0; i < n * n; i++) {
       if (i % n === 0) h.push('<tr>');
       var v = g.cells[i], cls = '', inner = '';

@@ -12,6 +12,9 @@
   .sg .pu { font-weight: normal; }
   .pad { text-align: center; margin: 8px 0 2px; }
   .pad button { font-size: 20px; min-width: 48px; }
+  /* E-ink: bigger text on this page's buttons, labels and help. */
+  button { font-size: 18px; }
+  .help, .controls { font-size: 17px; }
 </style>
 </head>
 <body>
@@ -74,8 +77,8 @@ Hint fills one square. Every puzzle has exactly one solution.</p>
     var n = g.n, i, filled = 0;
     for (i = 0; i < g.cells.length; i++) if (g.cells[i]) filled++;
     KG.text(statusEl, g.done ? 'Solved — well done!' : (n * n - filled) + ' squares to fill' + (msg ? ' — ' + msg : ''));
-    var W = Math.min((window.innerWidth || 600) - 24, (window.innerHeight || 800) - 330, 620);
-    var S = Math.max(30, Math.floor(W / n) - 2), fs = Math.round(S * 0.55), selV = sel >= 0 ? g.cells[sel] : 0;
+    var W = Math.min((window.innerWidth || 600) - 24, (window.innerHeight || 800) - 330, 620), WW = Math.min((window.innerWidth || 600) - 24, 620);
+    var S = Math.max(30, Math.floor(W / n) - 2, Math.min(44, Math.floor(WW / n) - 2)), fs = Math.round(S * 0.55), selV = sel >= 0 ? g.cells[sel] : 0;
     var h = ['<table class="sg">'];
     for (i = 0; i < n * n; i++) {
       if (i % n === 0) h.push('<tr>');

@@ -12,6 +12,9 @@
   .lt .blk { position: absolute; background: #000; }
   .lt .mk { position: absolute; background: #000; border-radius: 50%; -webkit-border-radius: 50%; }
   .lt .bad { background: #bbb; }
+  /* E-ink: bigger text on this page's buttons, labels and help. */
+  button { font-size: 18px; }
+  .help, .controls { font-size: 17px; }
 </style>
 </head>
 <body>
@@ -126,8 +129,8 @@ more than four shaded squares in one region, turns grey. Every puzzle has exactl
     else if (ck.touch) msg += ' — two equal shapes touch';
     else if (ck.split) msg += ' — shaded squares do not all join up';
     KG.text(statusEl, g.done ? 'Solved — well done!' : msg);
-    var W = Math.min((window.innerWidth || 600) - 24, (window.innerHeight || 800) - 260, 600);
-    var S = Math.max(24, Math.floor(W / n) - 3), h = ['<table class="lt">'];
+    var W = Math.min((window.innerWidth || 600) - 24, (window.innerHeight || 800) - 260, 600), WW = Math.min((window.innerWidth || 600) - 24, 600);
+    var S = Math.max(24, Math.floor(W / n) - 3, Math.min(44, Math.floor(WW / n) - 3)), h = ['<table class="lt">'];
     for (i = 0; i < n * n; i++) {
       if (i % n === 0) h.push('<tr>');
       var v = g.cells[i], inner = '';
