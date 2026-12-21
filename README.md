@@ -65,8 +65,9 @@ A "Kindle Home" page of light games for the Kindle web browser (and any other e-
 - **Heyawake**: shade squares so each numbered room has its count, black squares never touch, white stays joined and no white line spans three rooms
 - **Ripple Effect**, **Numberlink** and **Masyu**: Japanese logic puzzles (6×6 to 10×10, 5×5 to 9×9 and 6×6 to 10×10), each with exactly one solution
 - **Hasami Shogi**: Japanese "sandwich chess" on a 9×9 board (rook moves, sandwich and corner captures; win by capturing all or leading by 3), against the computer or a friend
+- **Hành Trình**: a turn-based adventure on a brick-game grid; walk through nine areas of woods, river, marsh and hills to bring three seeds home
 
-It's plain HTML, CSS and ES5 JavaScript with no build step and no external requests. Boards are HTML tables, not canvas, so they work in the Kindle's basic browser. The pages are made for e-ink: only black, white and one light grey (always under black text), buttons at least 44 px, no animations or transitions, and no tap highlight flashes. Ô Ăn Quan plays moves instantly by default (step-by-step sowing is an option) to avoid many screen redraws. Games save in `localStorage`, and chess and Chinese chess show a move log.
+It's plain HTML, CSS and ES5 JavaScript with no build step and no external requests. Boards are HTML tables, not canvas, so they work in the Kindle's basic browser. The pages are made for e-ink: only black, white and one light grey (always under black text), buttons at least 44 px, no animations or transitions, and no tap highlight flashes. Hành Trình is the one page that uses five greys (#fff, #bbb, #888, #444, #000), each tile with its own shape as well, since e-ink shows 16 grey levels and five well-spaced ones stay easy to tell apart. Ô Ăn Quan plays moves instantly by default (step-by-step sowing is an option) to avoid many screen redraws. Games save in `localStorage`, and chess and Chinese chess show a move log.
 
 ## Put it online (GitHub Pages)
 
