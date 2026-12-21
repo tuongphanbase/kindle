@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Kindle Masyu</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .ms { border-collapse: collapse; margin: 0 auto; border: 3px solid #000; }
+  .ms td { padding: 0; border: 1px solid #000; }
+  .ms .in { position: relative; overflow: hidden; }
+  .ms .cw { position: absolute; background: #fff; border-style: solid; border-color: #000; border-radius: 50%; -webkit-border-radius: 50%; }
+  .ms .cb { position: absolute; background: #000; border-radius: 50%; -webkit-border-radius: 50%; }
+  .ms .pick { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-style: solid; border-color: #000; }
+  .ms .pick2 { position: absolute; border: 2px solid #fff; }
+</style>
+</head>
+<body>
+<div class="top"><a href="index.html">&larr; Home</a><span class="title">Masyu</span></div>
+<div class="controls" id="sizes"><button data-v="6">6&times;6</button><button data-v="8">8&times;8</button><button data-v="10">10&times;10</button></div>
+<div id="status" class="status"></div>
+<div id="board"></div>
+<div class="controls"><button id="undoBtn">Undo</button><button id="clearBtn">Clear</button><button id="newBtn">New Puzzle</button></div>
+<p class="help">Pearls. Draw one closed loop through the centres of the squares, going straight across or down. The loop
+never crosses or branches and need not visit every square, but it must pass through <b>every circle</b>. On a
+<b>black</b> circle the loop turns, and goes straight on through the next square on both sides of the turn. On a
+<b>white</b> circle the loop goes straight through, and turns in the square just before it, just after it, or both.
+Tap a square to select it (thick frame), then tap a square next to it to draw a line between them, or to rub out the
+line that is already there. The selection moves along with you, so you can trace the loop tap by tap. Tap the selected
+square again to let go of it.</p>
+<script src="common.js"></script>
+<script>
+(function () {
+  var KEY = 'kg-masyu', SIZES = ['6', '8', '10'];
+  // Puzzle bank made by tools/gen-masyu.js: '.' empty, 'w' white circle, 'b' black circle, row by row.
+  // Every puzzle has exactly one loop (checked by test/masyu.test.js).
+  var BANK = /*BANK-START*/{"6":["..w........ww.ww...w.......b.b......","....w.w.w....w.bw..........ww.......",".w...b..w....b.......ww.....w...w...","...w..b..........wb.......w..b......","....b...........b.wb.............b..","......w..ww..ww....w...b.........ww.","....w.w.w.....b......ww...w..w......",".......w.ww.....w.w.w.bww.w.........","..b....w..w........b...w......b..w..","...w..w..w.....ww...w.w..w..........","............ww.w....ww......ww......",".....b.b........w...w.b.w.w.........","......ww.ww.....w...w..w.........w..",".....b.......w..b....b.w.w..........","...w..b....w....w...b......w.w......",".......w.www.ww.w.......w.w.......w.","..w.......b..........bw.......b.....","....w..w....b...w..b.w......w.......",".w..w.......w..ww....w.......w..b.w.","..ww...w.......b.w.........w.w......","...w.......w..w..b.......w.......b..",".....b.w.w.....w..w...b.ww..........","b..w..........w..w.w.ww..w.w.w......",".....bw.ww........b..w..w.ww........","........ww..w...........ww.b........"],"8":["...w....w...w..b..w......w..w....w.w........w.....w...b.b....w..","..........w.www..w..........b....w...ww.w..bw..w......w....b....",".....w....w.........www..wb...w..ww..........w.b...........b..w.",".w...b..w......w...w..w.w..ww..........w....w....ww...w....b....",".....b....ww..w...........w.bw..b......b......w.........b...w.w.",".........ww.w.......www..ww.....w..w.........ww...ww.........ww.",".b.....b...........w.....w..www...w...www...........w.....b...w.","b...........w.ww...w.w....b...........w...w.w.w..w.....w..b.b...","..w..........w...ww.ww...w.....b....w..ww.b...w....w.....w......","...........wb.b.w.w...............bww..ww.w..........w.w.w.w....","...w...bw.w..w...........w...b.w...w.....w...w..ww.w.........w.b","b.........w..........ww...ww....w.w....bw..w.........w.w...ww...","....b....ww.....w....ww.w...w.w...w....w...ww......w.........ww.","..w.w...............w..bb.........wwwww...www..........w........","...........www..ww......w..w..ww.w.....w..w......w..ww........w.","b.....w.....w.....w.wb..b........ww...........bwwww..w..........",".w.......ww..........ww.b.w.w.........ww....bw...b....w.........","...w........b....ww...w.........b...b.b...w.......w..w.b.w......","........w.www.....w...ww......w.w..w........b.....b........w..w.","...b...b.w.......w..b..w..w.......w...b.b...............b...w.w.","..w....b..w..w..b....w...b.........w.w.www....w.....b.w....b....","b.....w....ww....w.......ww..w.....ww..........b.www..w.........",".........w....w..w.w...b..........wwww..ww........w.www.........","...b........w.ww.ww...w....w......w.....w.b...........b.b.......","b.w.........w..w..w...w........w.b.b....w.....w.....b..w....w..."],"10":[".............w.www.w..b.....w.....w.....b.w..w...w....w..w........ww......w....w...w..w......ww....b","......w....w.w...b.......w......wwbw.ww...........b.bw.ww..........w.wb.............ww.b........b...","....w..b..........w......w..w...b......w.w...w.w..w..b..........w..w..b..bw...b..............w.w....","...w....w...w...bb................w..ww...b..ww...w.....w...w..b....w..w...w.............w.w..bww...",".ww...w...........b..w.........ww..w....w.w.bw.w.w..w..........w...b...w.ww......w..w.w.w...w.....w.","...w......b............w.b..b..w.b..w.......b.w..w..b......b....w..w.......w.w.w............b..b....","..w..w.b..w.........w.....b.w.....b........w....b.w..w..w.........w...w.w.ww..w.................ww..","...b.....b.....ww.....b............ww.w..ww....w...w..bw.............w....w..ww..w....w.....b.b....b","....b..b.....w....w..w....ww....w............w.w.w.w.b.......w...........bw.www.....w......w.b.....b","...........www..w..w........w..w..w.w.w.w....ww....wbw.............ww....wwb..w.......w..w..........","b.......b.......w.....w..b....b......w.bw...w......w......w....w...b....w.b.....w..b....w........b..","........w.w.wb........w..w.ww..w...ww...........w.w.w..b.ww...w..........w...w.w..w.........w...bw..","...w....b.w.w....b............b..b....w.w....ww............w.w.b..www...b...b.......w.w..wb.........","..w..w...b..........w..w.w..b....w.w.b..w..........ww............ww.w..........b...b.bw............b",".w..w.w...w....w..w......w.......w.ww...w..w.....w.w.......w...ww.......w...bw........www..w.w......","b...........w.www..w.w.........ww...bww.w..............w.w...ww..w..w.....b..ww..w.ww..............b",".b....b......ww..............w..........wb.b.wwww.w....w............b.....b.w.....ww..........b.....","...bb......w.......wb......ww...ww............ww...w...b...ww...w.........w..b..w.b..w..............","..........w..wwww.ww...........www.w.w......w..w..w...........www.w.....w.b.w.w..w.......w..w....w..",".b.b...w........b............w....w...w..b.......w...w.......w...b...b...b.w.....ww...w......b....w.","b......w....b....w........w..bw...b.......b.....w.b..w...b........w......w...w......ww.ww.b..b......","b...........b.....w......b..b.w.b.....w...w...w..........b...www.w........w.....w.w..ww..b..........","b..w.b........w...w..........w..b.w.ww..w....w...w..b....b..b.....w..b....w..w...w.b...w............",".....b.b..w..w.....w...b.......ww....w...w.......b..........w..www.ww.......w....b.w...b............","....b...w.www.....w......w....b.w..www............b.....b..w....w.ww............w.b...b.ww.........."]}/*BANK-END*/;
+  var boardEl = KG.$('board'), statusEl = KG.$('status');
+  var saved = KG.load(KEY) || {};
+  var size = saved.size || '6', g = saved.g || null, hist = saved.hist || [], last = saved.last || {}, sel = -1, msg = '';
+  var okSize = false;
+  for (var i = 0; i < SIZES.length; i++) if (SIZES[i] === size) okSize = true;
+  if (!okSize) size = '6';
+
+  // Edges: horizontal (r,c)-(r,c+1) is r*(n-1)+c; vertical (r,c)-(r+1,c) is n*(n-1)+r*n+c.
+  function edgeOf(n, a, b) {
+    if (a > b) { var t = a; a = b; b = t; }
+    var ra = Math.floor(a / n), ca = a % n, rb = Math.floor(b / n), cb = b % n;
+    if (ra === rb && cb === ca + 1) return ra * (n - 1) + ca;
+    if (ca === cb && rb === ra + 1) return n * (n - 1) + ra * n + ca;
+    return -1;
+  }
+  // Edge from cell p in direction d (0 up, 1 right, 2 down, 3 left), or -1 at the border.
+  function edgeDir(n, p, d) {
+    var r = Math.floor(p / n), c = p % n;
+    if (d === 0) return r > 0 ? n * (n - 1) + (r - 1) * n + c : -1;
+    if (d === 1) return c < n - 1 ? r * (n - 1) + c : -1;
+    if (d === 2) return r < n - 1 ? n * (n - 1) + r * n + c : -1;
+    return c > 0 ? r * (n - 1) + c - 1 : -1;
+  }
+  function step(n, p, d) { return d === 0 ? p - n : (d === 1 ? p + 1 : (d === 2 ? p + n : p - 1)); }
+  function on(p, d) { var e = edgeDir(g.n, p, d); return e >= 0 && g.e.charAt(e) === '1'; }
+  function degree(p) { var k = 0; for (var d = 0; d < 4; d++) if (on(p, d)) k++; return k; }
+  function setEdge(e, v) { g.e = g.e.substring(0, e) + v + g.e.substring(e + 1); }
+  function emptyEdges(n) { var s = ''; for (var i = 0; i < 2 * n * (n - 1); i++) s += '0'; return s; }
+
+  // Random rotation or reflection of the puzzle; keeps it unique.
+  function transform(s, n, t) {
+    var out = [], r, c;
+    for (var i = 0; i < n * n; i++) out.push('.');
+    for (r = 0; r < n; r++) for (c = 0; c < n; c++) {
+      var rr = r, cc = c, x;
+      if (t & 1) cc = n - 1 - cc;
+      if (t & 2) rr = n - 1 - rr;
+      if (t & 4) { x = rr; rr = cc; cc = x; }
+      out[rr * n + cc] = s.charAt(r * n + c);
+    }
+    return out.join('');
+  }
+  function newPuzzle() {
+    var n = +size, list = BANK[size] || [], k = Math.floor(Math.random() * list.length);
+    if (list.length > 1 && k === last[size]) k = (k + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length;
+    last[size] = k;
+    g = { n: n, clues: transform(list[k], n, Math.floor(Math.random() * 8)), e: emptyEdges(n), won: false, no: k + 1 };
+    hist = []; sel = -1; msg = '';
+  }
+
+  // Circle rules for one cell, on the current drawing.
+  function circleOk(p) {
+    var t = g.clues.charAt(p), d;
+    if (degree(p) !== 2) return false;
+    var straight = (on(p, 0) && on(p, 2)) || (on(p, 1) && on(p, 3));
+    if (t === 'b') {
+      if (straight) return false;
+      for (d = 0; d < 4; d++) if (on(p, d) && !on(step(g.n, p, d), d)) return false;
+      return true;
+    }
+    if (!straight) return false;
+    for (d = 0; d < 4; d++) if (on(p, d) && !on(step(g.n, p, d), d)) return true;
+    return false;
+  }
+  function check() {
+    var n = g.n, N = n * n, p, d, used = 0, start = -1, okc = 0, circles = 0, bad = false, segs = 0;
+    for (p = 0; p < N; p++) {
+      var k = degree(p);
+      if (k) { used++; if (start < 0) start = p; }
+      if (k !== 0 && k !== 2) bad = true;
+      if (g.clues.charAt(p) !== '.') { circles++; if (circleOk(p)) okc++; }
+    }
+    for (var e = 0; e < g.e.length; e++) if (g.e.charAt(e) === '1') segs++;
+    var loop = false;
+    if (!bad && start >= 0) {
+      var prev = -1, cur = start, steps = 0;
+      do {
+        var nx = -1;
+        for (d = 0; d < 4; d++) if (on(cur, d) && step(n, cur, d) !== prev) { nx = step(n, cur, d); break; }
+        prev = cur; cur = nx; steps++;
+      } while (cur !== start && cur >= 0 && steps <= N);
+      loop = steps === used && cur === start;
+    }
+    return { okc: okc, circles: circles, loop: loop, segs: segs, won: loop && okc === circles };
+  }
+
+  function tap(p) {
+    var n = g.n;
+    msg = '';
+    if (sel < 0) { sel = p; return; }
+    if (sel === p) { sel = -1; return; }
+    var e = edgeOf(n, sel, p);
+    if (e < 0) { sel = p; return; }
+    if (g.e.charAt(e) === '1') {
+      setEdge(e, '0');
+    } else {
+      if (degree(sel) >= 2 || degree(p) >= 2) { msg = 'a square can only have two lines'; return; }
+      setEdge(e, '1');
+    }
+    hist.push(e); if (hist.length > 400) hist.shift();
+    sel = p;
+    if (check().won) { g.won = true; sel = -1; }
+  }
+
+  function render() {
+    var n = g.n, chk = check(), p, d;
+    var W = Math.min((window.innerWidth || 600) - 24, (window.innerHeight || 800) - 250, 640);
+    var S = Math.max(28, Math.floor(W / n) - 1), half = Math.floor(S / 2);
+    var lw = Math.max(5, Math.round(S * 0.2)), lo = half - Math.floor(lw / 2);
+    var D = Math.round(S * 0.7), co = Math.floor((S - D) / 2), ring = Math.max(4, Math.round(S * 0.1));
+    var fr = Math.max(5, Math.round(S * 0.09));
+    var h = ['<table class="ms">'];
+    for (p = 0; p < n * n; p++) {
+      if (p % n === 0) h.push('<tr>');
+      var inner = '';
+      // Half-lines from the centre to each joined neighbour, drawn first so circles sit on top.
+      for (d = 0; d < 4; d++) {
+        if (!on(p, d)) continue;
+        if (d === 1) inner += '<div class="seg" style="left:' + lo + 'px;top:' + lo + 'px;width:' + (S - lo) + 'px;height:' + lw + 'px"></div>';
+        if (d === 3) inner += '<div class="seg" style="left:0;top:' + lo + 'px;width:' + (lo + lw) + 'px;height:' + lw + 'px"></div>';
+        if (d === 2) inner += '<div class="seg" style="left:' + lo + 'px;top:' + lo + 'px;width:' + lw + 'px;height:' + (S - lo) + 'px"></div>';
+        if (d === 0) inner += '<div class="seg" style="left:' + lo + 'px;top:0;width:' + lw + 'px;height:' + (lo + lw) + 'px"></div>';
+      }
+      var t = g.clues.charAt(p);
+      if (t === 'w') inner += '<div class="cw" style="left:' + co + 'px;top:' + co + 'px;width:' + D + 'px;height:' + D + 'px;border-width:' + ring + 'px"></div>';
+      if (t === 'b') inner += '<div class="cb" style="left:' + co + 'px;top:' + co + 'px;width:' + D + 'px;height:' + D + 'px"></div>';
+      if (p === sel) inner += '<div class="pick" style="border-width:' + fr + 'px"></div><div class="pick2" style="left:' + fr + 'px;top:' + fr + 'px;right:' + fr + 'px;bottom:' + fr + 'px"></div>';
+      h.push('<td data-i="' + p + '"><div class="in" style="width:' + S + 'px;height:' + S + 'px">' + inner + '</div></td>');
+      if (p % n === n - 1) h.push('</tr>');
+    }
+    h.push('</table>');
+    boardEl.innerHTML = h.join('');
+    var st;
+    if (g.won) st = 'Solved! One loop through every circle.';
+    else {
+      st = 'Circles done: ' + chk.okc + ' of ' + chk.circles + ' \u00b7 lines: ' + chk.segs;
+      if (chk.okc === chk.circles && chk.segs && !chk.loop) st = 'Every circle is right, but the lines must make one closed loop';
+      if (msg) st += ' \u2014 ' + msg;
+    }
+    KG.text(statusEl, st);
+    KG.save(KEY, { size: size, g: g, hist: hist, last: last });
+  }
+
+  boardEl.onclick = function (e) {
+    if (g.won) return;
+    var v = KG.attrFromEvent(e, boardEl, 'data-i');
+    if (v === null) return;
+    tap(+v);
+    render();
+  };
+  KG.$('undoBtn').onclick = function () {
+    if (!hist.length || g.won) return;
+    var h = hist.pop();
+    if (typeof h === 'number') setEdge(h, g.e.charAt(h) === '1' ? '0' : '1');
+    else g.e = h;
+    sel = -1; msg = ''; render();
+  };
+  KG.$('clearBtn').onclick = function () {
+    if (g.won || g.e.indexOf('1') < 0) return;
+    hist.push(g.e); g.e = emptyEdges(g.n); sel = -1; msg = ''; render();
+  };
+  KG.$('newBtn').onclick = function () { newPuzzle(); render(); };
+  KG.buttonGroup('sizes', size, function (v) { size = v; newPuzzle(); render(); });
+  window.onresize = render;
+  if (!g || String(g.n) !== size || !g.clues || g.clues.length !== g.n * g.n) newPuzzle();
+  render();
+})();
+</script>
+</body>
+</html>

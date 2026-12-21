@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Kindle Hasami Shogi</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .hs { border-collapse: collapse; margin: 0 auto; border: 3px solid #000; }
+  .hs td { padding: 0; border: 1px solid #000; background: #bbb; }
+  .hs .in { position: relative; }
+  .ctr { position: absolute; }
+</style>
+</head>
+<body>
+<div class="top"><a href="index.html">&larr; Home</a><span class="title">Hasami Shogi</span></div>
+<div class="controls" id="modes">
+  <button data-v="ai1">Vs Computer (Black)</button><button data-v="ai2">Vs Computer (White)</button><button data-v="2p">2 Player</button>
+</div>
+<div class="controls" id="levels">
+  Level: <button data-v="1">Easy</button><button data-v="2">Medium</button><button data-v="3">Hard</button>
+</div>
+<div class="controls" id="rules">
+  Win: <button data-v="all">Capture all</button><button data-v="lead3">Lead by 3</button>
+</div>
+<div id="status" class="status"></div>
+<div id="board"></div>
+<div class="controls">
+  <button id="newBtn">New Game</button><button id="undoBtn">Undo</button>
+</div>
+<p class="help">Hasami Shogi (&ldquo;sandwich chess&rdquo;) on a 9&times;9 board. Each side starts with 9 pieces on its back row;
+Black moves first. A piece moves any number of empty squares in a straight line up, down, left or right, like a rook in
+chess &mdash; no jumping. Tap one of your pieces, then tap a dot. <b>Capture</b> by sandwiching: after your move, an enemy
+piece (or an unbroken straight line of enemy pieces) trapped between the piece you just moved and another of your pieces
+is removed. A piece in a corner is captured when your pieces hold both squares next to it. Moving into a sandwich
+yourself is safe. <b>Capture all</b>: you win when your opponent has only one piece (or none) left. <b>Lead by 3</b>: you
+win as soon as you have captured three more pieces than your opponent. A player with no legal move loses. The game is a
+draw after 100 moves in a row without any capture.</p>
+<script src="common.js"></script>
+<script>
+(function () {
+/*ENGINE-START*/
+var HS = (function () {
+  var N = 9, SZ = 81, DR = [-1, 1, 0, 0], DC = [0, 0, -1, 1], WIN = 100000, INF = 1000000, NOCAP = 100;
+
+  function opp(t) { return t === 'b' ? 'w' : 'b'; }
+  function newState() {
+    var b = [];
+    for (var i = 0; i < SZ; i++) {
+      var r = Math.floor(i / N);
+      b.push(r === 0 ? 'w' : (r === N - 1 ? 'b' : ''));
+    }
+    return { b: b, t: 'b', nc: 0, lc: 0 };
+  }
+  function count(b, t) { var n = 0; for (var i = 0; i < SZ; i++) if (b[i] === t) n++; return n; }
+
+  /* Rook-style moves as integers f * 81 + to. */
+  function gen(b, t) {
+    var out = [];
+    for (var f = 0; f < SZ; f++) {
+      if (b[f] !== t) continue;
+      var r = Math.floor(f / N), c = f % N;
+      for (var d = 0; d < 4; d++) {
+        var rr = r + DR[d], cc = c + DC[d];
+        while (rr >= 0 && rr < N && cc >= 0 && cc < N && b[rr * N + cc] === '') {
+          out.push(f * SZ + rr * N + cc);
+          rr += DR[d]; cc += DC[d];
+        }
+      }
+    }
+    return out;
+  }
+  function moves(b, t) {
+    var g = gen(b, t), out = [];
+    for (var i = 0; i < g.length; i++) out.push({ f: Math.floor(g[i] / SZ), t: g[i] % SZ });
+    return out;
+  }
+  function isCorner(i) { return i === 0 || i === N - 1 || i === SZ - N || i === SZ - 1; }
+
+  /* The piece of side t now stands on square to: push every enemy square it captures onto out. */
+  function capAt(b, to, t, out) {
+    var o = opp(t), r = Math.floor(to / N), c = to % N, d, rr, cc, k, j;
+    for (d = 0; d < 4; d++) {
+      rr = r + DR[d]; cc = c + DC[d]; k = 0;
+      while (rr >= 0 && rr < N && cc >= 0 && cc < N && b[rr * N + cc] === o) { rr += DR[d]; cc += DC[d]; k++; }
+      if (k && rr >= 0 && rr < N && cc >= 0 && cc < N && b[rr * N + cc] === t) {
+        for (j = 1; j <= k; j++) out.push((r + DR[d] * j) * N + c + DC[d] * j);
+      }
+    }
+    /* Corner: an enemy in a corner next to the moved piece, with our piece on its other side. */
+    for (d = 0; d < 4; d++) {
+      rr = r + DR[d]; cc = c + DC[d];
+      if (rr < 0 || rr >= N || cc < 0 || cc >= N) continue;
+      var x = rr * N + cc;
+      if (b[x] !== o || !isCorner(x)) continue;
+      var nr = rr === r ? (rr === 0 ? 1 : N - 2) : rr, nc2 = cc === c ? (cc === 0 ? 1 : N - 2) : cc;
+      /* the corner's other neighbour: move off the corner along the other axis */
+      var other = rr === r ? nr * N + cc : rr * N + nc2;
+      if (b[other] === t) out.push(x);
+    }
+    return out.length;
+  }
+
+  /* Captures made by moving f -> to (board unchanged afterwards). */
+  function captures(b, f, to) {
+    var t = b[f], out = [];
+    b[f] = ''; b[to] = t;
+    capAt(b, to, t, out);
+    b[to] = ''; b[f] = t;
+    return out;
+  }
+
+  function make(s, m) {
+    var b = s.b.slice(), p = b[m.f], caps = [];
+    b[m.f] = ''; b[m.t] = p;
+    capAt(b, m.t, p, caps);
+    for (var i = 0; i < caps.length; i++) b[caps[i]] = '';
+    return { b: b, t: opp(s.t), nc: caps.length ? 0 : s.nc + 1, lc: caps.length, caps: caps };
+  }
+
+  /* null while the game goes on, else { w: winner ('b', 'w' or '' for a draw), why }. */
+  function result(s, rule) {
+    var nb = count(s.b, 'b'), nw = count(s.b, 'w');
+    if (rule === 'lead3') {
+      if (nb - nw >= 3) return { w: 'b', why: 'lead' };
+      if (nw - nb >= 3) return { w: 'w', why: 'lead' };
+    } else {
+      if (nw <= 1) return { w: 'b', why: 'all' };
+      if (nb <= 1) return { w: 'w', why: 'all' };
+    }
+    if (s.nc >= NOCAP) return { w: '', why: 'draw' };
+    if (!gen(s.b, s.t).length) return { w: opp(s.t), why: 'stuck' };
+    return null;
+  }
+
+  /* ---- Search: negamax with alpha-beta on one board changed in place. ---- */
+  function term(c, t, ply) {
+    var my = t === 'b' ? c.nb : c.nw, op = t === 'b' ? c.nw : c.nb;
+    if (c.rule === 'lead3') {
+      if (my - op >= 3) return WIN - ply;
+      if (op - my >= 3) return -WIN + ply;
+    } else {
+      if (op <= 1) return WIN - ply;
+      if (my <= 1) return -WIN + ply;
+    }
+    return null;
+  }
+  function evaluate(c, t) {
+    var my = t === 'b' ? c.nb : c.nw, op = t === 'b' ? c.nw : c.nb;
+    return (my - op) * 100;
+  }
+  function doMove(c, m, t, caps) {
+    var b = c.b, f = Math.floor(m / SZ), to = m % SZ;
+    b[f] = ''; b[to] = t;
+    caps.length = 0;
+    capAt(b, to, t, caps);
+    for (var i = 0; i < caps.length; i++) b[caps[i]] = '';
+    if (t === 'b') c.nw -= caps.length; else c.nb -= caps.length;
+  }
+  function undoMove(c, m, t, caps) {
+    var b = c.b, f = Math.floor(m / SZ), to = m % SZ, o = opp(t);
+    for (var i = 0; i < caps.length; i++) b[caps[i]] = o;
+    if (t === 'b') c.nw += caps.length; else c.nb += caps.length;
+    b[to] = ''; b[f] = t;
+  }
+  /* Capture-first ordering: returns [{m, k}] with k = pieces captured. onlyCaps drops quiet moves. */
+  var scratch = [];
+  function ordered(c, t, onlyCaps) {
+    var g = gen(c.b, t), b = c.b, out = [], quiet = [];
+    for (var i = 0; i < g.length; i++) {
+      var f = Math.floor(g[i] / SZ), to = g[i] % SZ;
+      b[f] = ''; b[to] = t;
+      scratch.length = 0;
+      var k = capAt(b, to, t, scratch);
+      b[to] = ''; b[f] = t;
+      if (k) out.push({ m: g[i], k: k });
+      else if (!onlyCaps) quiet.push({ m: g[i], k: 0 });
+    }
+    out.sort(function (x, y) { return y.k - x.k; });
+    return { list: out.concat(quiet), n: g.length };
+  }
+  function qs(c, t, alpha, beta, qd, ply) {
+    c.nodes++;
+    var v = term(c, t, ply);
+    if (v !== null) return v;
+    var sp = evaluate(c, t);
+    if (sp >= beta) return sp;
+    if (sp > alpha) alpha = sp;
+    if (qd >= 2) return alpha;
+    var o = ordered(c, t, true), ms = o.list, caps = [];
+    if (!o.n) return -WIN + ply;
+    for (var i = 0; i < ms.length; i++) {
+      doMove(c, ms[i].m, t, caps);
+      v = -qs(c, opp(t), -beta, -alpha, qd + 1, ply + 1);
+      undoMove(c, ms[i].m, t, caps);
+      if (v >= beta) return v;
+      if (v > alpha) alpha = v;
+    }
+    return alpha;
+  }
+  function negamax(c, t, depth, alpha, beta, nc, ply) {
+    c.nodes++;
+    var v = term(c, t, ply);
+    if (v !== null) return v;
+    if (nc >= NOCAP) return 0;
+    if (depth <= 0) return c.q ? qs(c, t, alpha, beta, 0, ply) : evaluate(c, t);
+    var ms = ordered(c, t, false).list, caps = [];
+    if (!ms.length) return -WIN + ply;
+    for (var i = 0; i < ms.length; i++) {
+      doMove(c, ms[i].m, t, caps);
+      v = -negamax(c, opp(t), depth - 1, -beta, -alpha, caps.length ? 0 : nc + 1, ply + 1);
+      undoMove(c, ms[i].m, t, caps);
+      if (v >= beta) return v;
+      if (v > alpha) alpha = v;
+    }
+    return alpha;
+  }
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; }
+    return a;
+  }
+
+  /* level '1' easy (depth 1 + noise), '2' medium (depth 2), '3' hard (depth 3 + capture search). */
+  function best(s, rule, level) {
+    var c = { b: s.b.slice(), nb: count(s.b, 'b'), nw: count(s.b, 'w'), rule: rule, nodes: 0, q: level === '3' };
+    var t = s.t, depth = level === '1' ? 1 : (level === '2' ? 2 : 3), noise = level === '1' ? 130 : 0;
+    var g = shuffle(gen(c.b, t));
+    if (!g.length) return null;
+    var ms = [], caps = [], i;
+    for (i = 0; i < g.length; i++) ms.push({ m: g[i], k: captures(c.b, Math.floor(g[i] / SZ), g[i] % SZ).length });
+    ms.sort(function (x, y) { return y.k - x.k; });
+    var bm = ms[0].m, bv = -INF, alpha = -INF;
+    for (i = 0; i < ms.length; i++) {
+      doMove(c, ms[i].m, t, caps);
+      var v = noise ? -negamax(c, opp(t), depth - 1, -INF, INF, caps.length ? 0 : s.nc + 1, 1) + Math.random() * noise
+                    : -negamax(c, opp(t), depth - 1, -INF, -alpha, caps.length ? 0 : s.nc + 1, 1);
+      undoMove(c, ms[i].m, t, caps);
+      if (v > bv) { bv = v; bm = ms[i].m; }
+      if (v > alpha) alpha = v;
+    }
+    best.nodes = c.nodes;
+    return { f: Math.floor(bm / SZ), t: bm % SZ };
+  }
+
+  return { N: N, NOCAP: NOCAP, opp: opp, newState: newState, count: count, moves: moves, captures: captures,
+    make: make, result: result, best: best };
+})();
+/*ENGINE-END*/
+
+  var KEY = 'kg-hasami', N = HS.N;
+  var boardEl = KG.$('board'), statusEl = KG.$('status');
+  var saved = KG.load(KEY) || {};
+  var st = { s: saved.s || null, hist: saved.hist || [], last: saved.last || null, mode: saved.mode || 'ai1',
+    level: saved.level || '2', rule: saved.rule || 'all' };
+  var thinking = false, sel = -1;
+  if (!st.s || !st.s.b || st.s.b.length !== N * N) { st.s = HS.newState(); st.hist = []; st.last = null; }
+
+  function name(t) { return t === 'b' ? 'Black' : 'White'; }
+  function human() { return st.mode === 'ai2' ? 'w' : 'b'; }
+  function res() { return HS.result(st.s, st.rule); }
+  function computersTurn() { return st.mode !== '2p' && st.s.t !== human() && !res(); }
+
+  function save() { KG.save(KEY, st); }
+
+  function play(m) {
+    st.hist.push({ s: st.s, last: st.last });
+    st.s = HS.make(st.s, m);
+    st.last = { f: m.f, t: m.t };
+    sel = -1;
+    refresh();
+  }
+
+  function statusText() {
+    var b = st.s.b, capB = N - HS.count(b, 'w'), capW = N - HS.count(b, 'b'), r = res(), txt;
+    var caps = ' · Captured: Black ' + capB + ', White ' + capW;
+    if (r) {
+      var why = r.why === 'all' ? ' ' + name(HS.opp(r.w)) + ' has ' + HS.count(b, HS.opp(r.w)) + ' piece' + (HS.count(b, HS.opp(r.w)) === 1 ? '' : 's') + ' left.'
+        : (r.why === 'lead' ? ' ' + name(r.w) + ' leads by 3.' : (r.why === 'stuck' ? ' ' + name(HS.opp(r.w)) + ' has no legal move.' : ''));
+      if (!r.w) txt = 'Draw — ' + HS.NOCAP + ' moves without a capture.';
+      else txt = (st.mode === '2p' ? name(r.w) + ' wins!' : (r.w === human() ? 'You win!' : 'Computer wins.')) + why;
+      return txt + caps;
+    }
+    if (thinking) txt = 'Computer is thinking…';
+    else txt = name(st.s.t) + ' to move' + (st.mode === '2p' ? '' : (st.s.t === human() ? ' (you)' : ' (computer)'));
+    txt += caps;
+    if (st.s.lc && st.last) txt += ' — ' + name(HS.opp(st.s.t)) + ' took ' + st.s.lc + '!';
+    if (st.s.nc >= 80) txt += ' (' + (HS.NOCAP - st.s.nc) + ' moves to draw)';
+    return txt;
+  }
+
+  function refresh() {
+    KG.$('levels').style.display = st.mode === '2p' ? 'none' : '';
+    KG.text(statusEl, statusText());
+    render();
+    save();
+    if (computersTurn() && !thinking) {
+      thinking = true;
+      KG.text(statusEl, statusText());
+      setTimeout(function () {
+        var m = computersTurn() ? HS.best(st.s, st.rule, st.level) : null;
+        thinking = false;
+        if (m && computersTurn()) play(m); else refresh();
+      }, 60);
+    }
+  }
+
+  function targets() {
+    var out = {};
+    if (sel < 0) return out;
+    var ms = HS.moves(st.s.b, st.s.t);
+    for (var i = 0; i < ms.length; i++) if (ms[i].f === sel) out[ms[i].t] = 1;
+    return out;
+  }
+
+  function render() {
+    var W = Math.min((window.innerWidth || 600) - 24, (window.innerHeight || 800) - 330, 640);
+    var S = Math.max(30, Math.floor(W / N) - 1), dsz = Math.round(S * 0.72), off = Math.round((S - dsz) / 2);
+    var tg = targets(), h = ['<table class="hs">'], i;
+    for (i = 0; i < N * N; i++) {
+      if (i % N === 0) h.push('<tr>');
+      h.push('<td data-sq="' + i + '"><div class="in" style="width:' + S + 'px;height:' + S + 'px">');
+      var p = st.s.b[i];
+      if (st.last && (i === st.last.f || i === st.last.t)) h.push('<div class="last"></div>');
+      if (p) h.push('<div class="disc ' + (p === 'b' ? 'db' : 'dw') + '" style="left:' + off + 'px;top:' + off + 'px;width:' + dsz + 'px;height:' + dsz + 'px"></div>');
+      if (st.last && i === st.last.t && p) {
+        var q = Math.round(S * 0.16);
+        h.push('<div class="ctr" style="left:' + Math.round((S - q) / 2) + 'px;top:' + Math.round((S - q) / 2) + 'px;width:' + q + 'px;height:' + q +
+          'px;background:' + (p === 'b' ? '#fff' : '#000') + '"></div>');
+      }
+      if (i === sel) h.push('<div class="sel"></div>');
+      if (tg[i]) {
+        var d = Math.round(S * 0.3);
+        h.push('<div class="dot" style="left:' + Math.round((S - d) / 2) + 'px;top:' + Math.round((S - d) / 2) + 'px;width:' + d + 'px;height:' + d + 'px"></div>');
+      }
+      h.push('</div></td>');
+      if (i % N === N - 1) h.push('</tr>');
+    }
+    h.push('</table>');
+    boardEl.innerHTML = h.join('');
+  }
+
+  function tap(sq) {
+    if (thinking || computersTurn() || res()) return;
+    var tg = targets();
+    if (sel >= 0 && tg[sq]) { play({ f: sel, t: sq }); return; }
+    var own = st.s.b[sq] === st.s.t && sq !== sel, has = false;
+    if (own) {
+      var ms = HS.moves(st.s.b, st.s.t);
+      for (var i = 0; i < ms.length; i++) if (ms[i].f === sq) { has = true; break; }
+    }
+    sel = has ? sq : -1;
+    render();
+  }
+
+  boardEl.onclick = function (e) {
+    var v = KG.attrFromEvent(e, boardEl, 'data-sq');
+    if (v !== null) tap(parseInt(v, 10));
+  };
+  /* New, Undo and the option buttons also work while the computer thinks: the pending
+     computer move is worked out from whatever position stands when its timer fires. */
+  KG.$('newBtn').onclick = function () {
+    if (st.hist.length && !res() && !window.confirm('Start a new game?')) return;
+    st.s = HS.newState(); st.hist = []; st.last = null; sel = -1;
+    refresh();
+  };
+  KG.$('undoBtn').onclick = function () {
+    if (!st.hist.length) return;
+    do { var h = st.hist.pop(); st.s = h.s; st.last = h.last; } while (st.mode !== '2p' && st.hist.length && st.s.t !== human());
+    sel = -1;
+    refresh();
+  };
+  KG.buttonGroup('modes', st.mode, function (v) { st.mode = v; sel = -1; refresh(); });
+  KG.buttonGroup('levels', st.level, function (v) { st.level = v; save(); });
+  KG.buttonGroup('rules', st.rule, function (v) { st.rule = v; sel = -1; refresh(); });
+  window.onresize = render;
+  refresh();
+})();
+</script>
+</body>
+</html>

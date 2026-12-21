@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Kindle Numberlink</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .nl { border-collapse: collapse; margin: 0 auto; border: 3px solid #000; }
+  .nl td { padding: 0; border: 1px solid #000; }
+  .nl .in { position: relative; }
+  .nl .ln { position: absolute; background: #000; }
+  .nl .num { position: absolute; text-align: center; font-weight: bold; font-family: Arial, Helvetica, sans-serif;
+    background: #fff; color: #000; border: 3px solid #000; border-radius: 50%; -webkit-border-radius: 50%; }
+  .nl .num.ok { background: #000; color: #fff; -webkit-box-shadow: 0 0 0 2px #fff; box-shadow: 0 0 0 2px #fff; }
+  .nl .end { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border: 5px solid #000; }
+</style>
+</head>
+<body>
+<div class="top"><a href="index.html">&larr; Home</a><span class="title">Numberlink</span></div>
+<div class="controls" id="levels"><button data-v="5">5&times;5</button><button data-v="7">7&times;7</button><button data-v="9">9&times;9</button></div>
+<div id="status" class="status"></div>
+<div id="board"></div>
+<div class="controls"><button id="undoBtn">Undo</button><button id="clearBtn">Clear</button><button id="newBtn">New Puzzle</button></div>
+<p class="help">Numberlink. Join each pair of equal numbers with a line that runs across and down through the squares.
+Lines may not cross or branch, and <b>every</b> square must be used by a line. Each puzzle has exactly one solution.
+Tap a number to start its line (a thick frame marks where the line ends), then tap the square next to that end to make
+the line one square longer, again and again. Tap a square on the line to cut it back to there. Running into another
+line cuts that line back. Tap any square of an unfinished line to carry on from there. A number turns black when its
+pair is joined.</p>
+<script src="common.js"></script>
+<script>
+(function () {
+  var KEY = 'kg-numberlink';
+  var BANK = /*BANK-START*/{"5":["1..234123...5..4.65.6....","..12.13.3..452.46.5.6....",".123..4.2.....3.15.45....","1..12.....2345....4.36.65","..1.....2......2343.4..1.","....1.2...23.143.4..5.5..","123....23....45.45....1..","...12...3..23..1....4...4","1....2.13...4.3..2.45.5..","123....24..5....15....4.3","..1...2...13.32...4545...","123.....2..145..4..3....5","1.12.34.4..35.2....656...","1.2.3..435.2....1.56..46.",".12...34.........34.1.2..","1....234.....15..46.236.5","..1...2.31..3..2.4.45...5",".1..2.32451.3....64.65...",".12..13.4.3..2.56.64....5","12....1342....4.5.5636...","..123..4...452..6.5.1..63","..1...234..5..1....4253..",".12.......1.34253..4.56.6",".12...3.2..1..3...4545...","1.1..2.3..42..5.3.5646..."],"7":[".........123..1.4.5..6..4.32...5....67..8....78..","12....2.1..345.6.74......78.9.3a.....69.8......a5","12....3.1.4235.6.787..4......9..8..6a9....a.5....","12...........2......3.345......41.6........56....",".12.2...3..4...5....6.7.3468...5......9.8a.17.9a.","........12.343..1.2....5.6..7...56...78.8...4....","...12.....34...15.34.5....6.7.6.892..8.....79....","..12....134..5.6..25763.....8..8.79...a.4..a9....","..12...3...14.5...4...563.......27896..7.....98..","...12...3.3....4..4....156...75..82.9.96....78...","..12....3.1452..4...5..6...738...9a8.67.a.9......","1.2.3..4.5.263..........76..4.5.7.8..9.98a....1a.","..12....13.......43.564.7....87.28.6.....59.....9","1...1..23..4...2..54.63...7.....897.58....69.....","1.2....3.1.42.........3..56.784......8.67.......5","1.....2341...5..4..5....6.7.3.8..2.9.6..8......97","1.....23.41..56..4257.389....6..7a..8..........9a",".12..3....4.5..42.............65783.67......19.98","12..23..1.....45.6..3...7..8479......8965........","12...34...52...67.3.4......8....75..61..9....98..",".123.4..5.2.3.1..54..6...67..8.9...89.7...a...a..","....1.1..2.3..2.4.53.6.....5..7.8.8.76.9.9......4",".12..23...4....45..63.7.8..61..959a7...........8a","123......4.45........12676.385..7.9.8.........9..","1........23.431254.67...8...9....7.895..6........"],"9":["..1...2....3..4..5.41..6256.........37...8.9a...b.b...7..c.c.ade..8e9.d..........","...1...2..34516.7............38.5...4....8...9...6....a.b.c7....b9..cd2.ad.......","..1....23..4..523..467589...a.....b9.....c8.....7..db....6........a1.cd..........",".....1....2...2..3.4..3...51.4.65...6.7..8......9..ab...97....a......b8..........","...1........2...3...43..........565.....76.8..49..a...2bc97..81b..d.a......c.d...",".12.34......2..5.4..63..7.8..9..9...16............ab5.c.a7.d...dc....8b..........",".12..........34..5..3.4...6..27.78..1..9...5.a.9...bc..ad8..c...d.b..6........e.e","1.....12.345........46....7.6..527.8.9....9...ab..c...3..cbde.8......dea.........","....1........2.3....4.4.5......5.67.1.896...3a....9..b.2...c....8..d7.be..ac.de..","...12.3........4.4.56....371...2..8.9...5.....9....7ab...c8.a...c...d.e..6d..e.b.",".....12.....31.4...35.5.6..7...7..829..9a.6..bc.....d....e4.....ca.eb.8d.........","1...12...3...45....67...8..3........6.74.95...a........b..8c92d.adbc.............","...........1..2.3...41.5.6.74.8...96..a.35....a8..b....cb...92....c7.............","..1.1234...5....3......67.4..6........2.......8..9.a7b.c..a.b..5...8.9..c...d.d..","12...34.4..35.6...1....7.689a........b.....cd...25....9b..a........7.8c...d......","1..1.23.345.6....7.8....9....56..a.....8.a......b.c....b9...c2......d7....4de.e..","........1..213......3...45.....65.7..6...8.4..9a8.b..............ca.dcb729......d","1........23.1456...2....5.....73....789ab6...c....b4d...9a..e....8..ed....c......","...12.3....4..25....6..5.37.8....7...9861.ab.....a..c..4..9dc...e.....b......ed..","1..23.4..5.2...34...6......5....7...8....9..6a..1.b..7c..b.9....a.....8d....cd...","....1.....2..3.4...1..5674......5.6.8.39..7.......9ab8.2c..a.........cb..........",".123..4...5.2..64....5...7..8..9.6a.1b..3.a.7c......9d.......d..be....8.....ce...",".1...23.4.2......5.1..36....7....46.....7.......89......a.8b.5c..b....9...ac.....","..........12....3...456.32.1.7...58.9...........6ab.a.94.7..........cb8d..cd.....","..1.......2341567..8..46.......37.......85.....9........a....a.2..bcd.c.9.bd....."]}/*BANK-END*/;
+  var DIGITS = '0123456789abcdefghijklmnopqrstuvwxyz';
+  var saved = KG.load(KEY) || {};
+  var level = saved.level || '5', pz = saved.pz || null, paths = saved.paths || null, active = saved.active || 0, last = saved.last || {};
+  var hist = [], msg = '';
+
+  function newGame() {
+    var list = BANK[level], n = parseInt(level, 10), k = Math.floor(Math.random() * list.length), i, r, c, x;
+    if (list.length > 1 && k === last[level]) k = (k + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length;
+    last[level] = k;
+    var s = list[k], t = Math.floor(Math.random() * 8), clues = [], pairs = 0;
+    for (i = 0; i < n * n; i++) { var v = DIGITS.indexOf(s.charAt(i)); clues.push(v > 0 ? v : 0); if (v > pairs) pairs = v; }
+    var relabel = [0], perm = [];
+    for (i = 1; i <= pairs; i++) perm.push(i);
+    KG.shuffle(perm);
+    for (i = 0; i < pairs; i++) relabel.push(perm[i]);
+    var out = [];
+    for (r = 0; r < n; r++) for (c = 0; c < n; c++) {
+      var rr = r, cc = c;
+      if (t & 4) { x = rr; rr = cc; cc = x; }
+      if (t & 1) rr = n - 1 - rr;
+      if (t & 2) cc = n - 1 - cc;
+      out[rr * n + cc] = relabel[clues[r * n + c]];
+    }
+    pz = { n: n, clues: out, pairs: pairs };
+    paths = {};
+    for (i = 1; i <= pairs; i++) paths[i] = [];
+    active = 0; hist = []; msg = '';
+  }
+
+  function owners() {
+    var o = [], i, k;
+    for (i = 0; i < pz.n * pz.n; i++) o.push(0);
+    for (k = 1; k <= pz.pairs; k++) for (i = 0; i < paths[k].length; i++) o[paths[k][i]] = k;
+    return o;
+  }
+  function complete(k) {
+    var p = paths[k];
+    return p.length >= 2 && pz.clues[p[0]] === k && pz.clues[p[p.length - 1]] === k;
+  }
+  function adjacent(a, b) {
+    var n = pz.n;
+    return (Math.abs(a - b) === n) || (Math.abs(a - b) === 1 && Math.floor(a / n) === Math.floor(b / n));
+  }
+  function snapshot() { hist.push({ p: JSON.stringify(paths), a: active }); if (hist.length > 200) hist.shift(); }
+  function cutTo(k, q) { var p = paths[k], j = p.indexOf(q); if (j >= 0) paths[k] = p.slice(0, j + 1); }
+  function solved() {
+    var o = owners(), k, i;
+    for (k = 1; k <= pz.pairs; k++) if (!complete(k)) return false;
+    for (i = 0; i < o.length; i++) if (!o[i]) return false;
+    return true;
+  }
+
+  function tap(q) {
+    var o = owners(), cl = pz.clues[q], p, end;
+    msg = '';
+    if (active) {
+      p = paths[active]; end = p[p.length - 1];
+      if (p.indexOf(q) >= 0) {
+        if (q !== end) { snapshot(); cutTo(active, q); }
+        return;
+      }
+      if (!complete(active) && adjacent(end, q) && (!cl || cl === active)) {
+        snapshot();
+        if (o[q]) cutTo(o[q], paths[o[q]][paths[o[q]].indexOf(q) - 1]);
+        paths[active].push(q);
+        if (complete(active)) active = 0;
+        return;
+      }
+    }
+    if (cl) {
+      p = paths[cl];
+      if (p.indexOf(q) >= 0) { if (p[p.length - 1] !== q) { snapshot(); cutTo(cl, q); } active = cl; return; }
+      if (!p.length) { snapshot(); paths[cl] = [q]; active = cl; return; }
+      if (complete(cl)) { active = cl; return; }
+      /* The line was started from the other number: restart it from this one. */
+      snapshot(); paths[cl] = [q]; active = cl; return;
+    }
+    if (o[q]) {
+      p = paths[o[q]];
+      if (p[p.length - 1] !== q) { snapshot(); cutTo(o[q], q); }
+      active = o[q];
+      return;
+    }
+    active = 0;
+  }
+
+  function render() {
+    var n = pz.n, o = owners(), i, k, empty = 0, joined = 0, done = solved();
+    for (i = 0; i < n * n; i++) if (!o[i]) empty++;
+    for (k = 1; k <= pz.pairs; k++) if (complete(k)) joined++;
+    if (done) active = 0;
+    KG.text(KG.$('status'), done ? 'Solved \u2014 every pair joined!' :
+      'Pairs joined: ' + joined + ' of ' + pz.pairs + ' \u00b7 empty squares: ' + empty + (msg ? ' \u2014 ' + msg : ''));
+    var W = Math.min((window.innerWidth || 600) - 24, (window.innerHeight || 800) - 260, 600);
+    var S = Math.max(28, Math.floor(W / n) - 1), L = Math.max(6, Math.round(S * 0.24)), h = Math.floor(S / 2), a = h - Math.floor(L / 2);
+    var links = [];
+    for (i = 0; i < n * n; i++) links.push({});
+    for (k = 1; k <= pz.pairs; k++) {
+      var p = paths[k];
+      for (i = 1; i < p.length; i++) {
+        var u = p[i - 1], v = p[i];
+        if (v === u + 1) { links[u].r = 1; links[v].l = 1; }
+        else if (v === u - 1) { links[u].l = 1; links[v].r = 1; }
+        else if (v === u + n) { links[u].d = 1; links[v].u = 1; }
+        else { links[u].u = 1; links[v].d = 1; }
+      }
+    }
+    function seg(l, t, w, hh) { return '<div class="ln" style="left:' + l + 'px;top:' + t + 'px;width:' + w + 'px;height:' + hh + 'px"></div>'; }
+    var out = ['<table class="nl">'];
+    for (i = 0; i < n * n; i++) {
+      if (i % n === 0) out.push('<tr>');
+      var g = links[i], inner = [];
+      if (g.l) inner.push(seg(-1, a, a + L + 1, L));
+      if (g.r) inner.push(seg(a, a, S - a + 1, L));
+      if (g.u) inner.push(seg(a, -1, L, a + L + 1));
+      if (g.d) inner.push(seg(a, a, L, S - a + 1));
+      if (o[i] && !g.l && !g.r && !g.u && !g.d) inner.push(seg(a, a, L, L));
+      if (pz.clues[i]) {
+        var d = Math.round(S * 0.72), off = Math.round((S - d) / 2);
+        inner.push('<div class="num' + (complete(pz.clues[i]) ? ' ok' : '') + '" style="left:' + off + 'px;top:' + off + 'px;width:' + d +
+          'px;height:' + d + 'px;line-height:' + (d - 6) + 'px;font-size:' + Math.round(S * 0.42) + 'px">' + pz.clues[i] + '</div>');
+      }
+      if (active && paths[active][paths[active].length - 1] === i) inner.push('<div class="end"></div>');
+      out.push('<td data-sq="' + i + '"><div class="in" style="width:' + S + 'px;height:' + S + 'px">' + inner.join('') + '</div></td>');
+      if (i % n === n - 1) out.push('</tr>');
+    }
+    out.push('</table>');
+    KG.$('board').innerHTML = out.join('');
+    KG.save(KEY, { level: level, pz: pz, paths: paths, active: active, last: last });
+  }
+
+  KG.$('board').onclick = function (e) {
+    var v = KG.attrFromEvent(e, KG.$('board'), 'data-sq');
+    if (v === null || solved()) return;
+    tap(parseInt(v, 10));
+    render();
+  };
+  KG.$('undoBtn').onclick = function () {
+    if (!hist.length || solved()) return;
+    var hh = hist.pop();
+    paths = JSON.parse(hh.p); active = hh.a; msg = '';
+    render();
+  };
+  KG.$('clearBtn').onclick = function () {
+    if (solved()) return;
+    snapshot();
+    for (var k = 1; k <= pz.pairs; k++) paths[k] = [];
+    active = 0; msg = '';
+    render();
+  };
+  KG.$('newBtn').onclick = function () { newGame(); render(); };
+  KG.buttonGroup('levels', level, function (v) { level = v; newGame(); render(); });
+  window.onresize = render;
+  if (!pz || !paths || String(pz.n) !== level) newGame();
+  render();
+})();
+</script>
+</body>
+</html>
