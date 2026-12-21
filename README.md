@@ -36,6 +36,10 @@ A "Kindle Home" page of light games for the Kindle web browser (and any other e-
 - **Lật Hình**: memory pairs, 1 or 2 players
 - **Killer Sudoku**, **KenKen**, **Futoshiki**, **Skyscrapers**: number puzzles, each with exactly one solution
 - **Star Battle** and **Akari (Light Up)**
+- **Norinori**: shade dominoes so each region has two shaded squares, in three sizes
+- **LITS**: shade one L, I, T or S tetromino in every region, 6×6 to 10×10
+- **Kurodoko**: shade squares so each number sees exactly that many white squares, in three sizes
+- **Suguru (Tectonic)**: fill each region with 1 to its size, same numbers never touching, in 6×6, 7×7 and 8×8
 - **Tháp Hà Nội**: Tower of Hanoi
 - **Tìm Chữ**: word search in English or Vietnamese
 - **Tính Nhẩm**: mental maths practice
