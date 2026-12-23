@@ -31,6 +31,7 @@ many tents are in that row or column. Every puzzle has exactly one solution. Tap
 (your note: no tent) &rarr; empty. A grey square holds a tent that touches another tent or has no tree next to it. A
 number is struck through when its row or column has the right number of tents, and turns black when it has too many.</p>
 <script src="common.js"></script>
+<script src="daily.js"></script>
 <script>
 (function () {
   var KEY = 'kg-tents';
@@ -214,6 +215,7 @@ number is struck through when its row or column has the right number of tents, a
     for (c = 0; c < n; c++) h.push(countCell(colHave[c], pz.cols[c], S, fs));
     h.push('<td class="ct"></td></tr></table>');
     KG.$('board').innerHTML = h.join('');
+    if (done) KG.solved();
     KG.save(KEY, { level: level, pz: pz, cells: cells, last: last });
   }
 

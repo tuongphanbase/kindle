@@ -34,6 +34,7 @@ together through their sides, and no 2&times;2 block may be all sea. Tap a blank
 (black) &rarr; dot (your note: island) &rarr; blank. Check shows wrong squares in grey (or with a white frame on sea
 squares). Every puzzle has exactly one solution.</p>
 <script src="common.js"></script>
+<script src="daily.js"></script>
 <script>
 (function () {
   var KEY = 'kg-nurikabe';
@@ -383,6 +384,7 @@ squares). Every puzzle has exactly one solution.</p>
     }
     h.push('</table>');
     boardEl.innerHTML = h.join('');
+    if (g.done) KG.solved();
     KG.save(KEY, { size: size, g: g, hist: hist });
   }
   function setCell(p, v) {

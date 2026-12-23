@@ -27,6 +27,7 @@ lights its whole row and column until a black wall stops it; lit squares turn gr
 other (they turn hollow if they do). A number on a wall says exactly how many lamps touch it (up, down, left, right).
 Tap: empty &rarr; lamp &rarr; &times; (your note: no lamp) &rarr; empty.</p>
 <script src="common.js"></script>
+<script src="daily.js"></script>
 <script>
 (function () {
   var KEY = 'kg-akari';
@@ -105,6 +106,7 @@ Tap: empty &rarr; lamp &rarr; &times; (your note: no lamp) &rarr; empty.</p>
     }
     h.push('</table>');
     KG.$('board').innerHTML = h.join('');
+    if (g.done) KG.solved();
     KG.save(KEY, { level: level, g: g });
   }
   KG.$('board').onclick = function (e) {

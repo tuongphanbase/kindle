@@ -34,6 +34,7 @@ that many squares between them: two 1s need one square between them, two 3s need
 solution. Tap a square to select it, then tap a number below (&times; clears it). Bold numbers are given. A square with a
 thick inner frame breaks a rule.</p>
 <script src="common.js"></script>
+<script src="daily.js"></script>
 <script>
 (function () {
   var KEY = 'kg-ripple';
@@ -194,6 +195,7 @@ thick inner frame breaks a rule.</p>
     for (i = 1; i <= max; i++) p.push('<button data-v="' + i + '">' + i + '</button>');
     p.push('<button data-v="0">&times;</button>');
     KG.$('pad').innerHTML = done ? '' : p.join('');
+    if (done) KG.solved();
     KG.save(KEY, { level: level, pz: pz, cells: cells, last: last });
   }
 

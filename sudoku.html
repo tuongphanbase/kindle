@@ -38,6 +38,7 @@
 Turn <b>Notes</b> on to pencil in small candidate numbers. <b>Check</b> marks wrong numbers. Squares with the same number
 as the selected one are shaded. Your puzzle is saved automatically.</p>
 <script src="common.js"></script>
+<script src="daily.js"></script>
 <script>
 (function () {
   var KEY = 'kg-sudoku', CLUES = { e: 40, m: 32, h: 26 };
@@ -124,6 +125,7 @@ as the selected one are shaded. Your puzzle is saved automatically.</p>
     }
     h.push('</table>');
     boardEl.innerHTML = h.join('');
+    if (g.done) KG.solved();
     KG.save(KEY, { level: level, g: g });
   }
 

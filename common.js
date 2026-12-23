@@ -9,6 +9,8 @@ KG.load = function (key) {
 KG.save = function (key, v) {
   try { window.localStorage.setItem(key, JSON.stringify(v)); } catch (e) {}
 };
+/* Puzzle pages call this when the puzzle on screen is solved; daily.js uses it for the daily puzzle. */
+KG.solved = function () {};
 KG.$ = function (id) { return document.getElementById(id); };
 KG.text = function (el, txt) { el.innerHTML = ''; el.appendChild(document.createTextNode(txt)); };
 

@@ -52,6 +52,7 @@ h1 { margin: 4px 0 2px; text-align: center; font-size: 31px; font-weight: normal
 .tcount { display: block; margin-top: 4px; font-size: 15px; line-height: 1.2; }
 .card:active .desc, .card:focus .desc, .toc:active .tcount, .toc:focus .tcount { color: #fff; }
 .up { display: block; margin: 2px 0 0; padding: 12px 0; min-height: 44px; text-align: right; font-size: 17px; }
+.day { width: 98%; border-width: 4px; }
 .small-grid .card { min-height: 60px; }
 .small-grid .name { font-size: 18px; }
 .footer { margin-top: 19px; padding-top: 10px; border-top: 2px solid #000; text-align: center; font-size: 15px; line-height: 1.5; }
@@ -70,6 +71,13 @@ h1 { margin: 4px 0 2px; text-align: center; font-size: 31px; font-weight: normal
 <h1>KINDLE HOME</h1>
 <div class="subtitle">75 game &amp; c&#226;u &#273;&#7889; &#183; 75 games &amp; puzzles</div>
 <div class="offline" id="offline">Offline: open this page once with Wi-Fi on to save the games.</div>
+
+<div class="sec" id="ngay">
+<div class="section-title">M&#7894;I NG&#192;Y <span class="sec-en">/ Every day</span></div>
+<div class="grid">
+<a class="card day" href="caudongay.html" data-k="daily puzzle chu&#7895;i"><span class="name">C&#226;u &#273;&#7889; h&#244;m nay</span><span class="desc" id="ngay-desc">A new puzzle every day</span></a>
+</div>
+</div>
 
 <form id="find" class="find" action="#" onsubmit="return false;">
 <label for="q">T&#236;m game theo t&#234;n / Find a game</label>
@@ -286,7 +294,7 @@ if (typeof document !== 'undefined' && document.getElementById) (function () {
     cards = [];
     for (j = 0; j < links.length; j++) {
       el = links[j];
-      if (el.className !== 'card') continue;
+      if (!/^card( day)?$/.test(el.className)) continue;
       cards.push({ el: el, text: (el.innerText || el.textContent || '') + ' ' + (el.getAttribute('data-k') || '') + ' ' +
         el.getAttribute('href').replace('.html', '') + ' ' + title });
     }
@@ -324,6 +332,7 @@ if (typeof document !== 'undefined' && document.getElementById) (function () {
   run();
 })();
 </script>
+<script src="daily.js"></script>
 <script src="offline.js"></script>
 </body>
 </html>

@@ -35,6 +35,7 @@ lengths of the runs of filled squares in that line, in order, with at least one 
 <b>Mark &times;</b> to note squares you know are empty. A row or column's numbers turn grey when it matches. Tap a
 square again to undo it.</p>
 <script src="common.js"></script>
+<script src="daily.js"></script>
 <script>
 (function () {
   var KEY = 'kg-nonogram';
@@ -90,6 +91,7 @@ square again to undo it.</p>
     }
     h.push('</table>');
     boardEl.innerHTML = h.join('');
+    if (g.done) KG.solved();
     KG.save(KEY, { size: size, g: g });
   }
 

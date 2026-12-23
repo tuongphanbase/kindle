@@ -29,6 +29,7 @@ border. All shaded squares must join up into one group, and no 2&times;2 block m
 cycle: empty &rarr; shaded &rarr; small dot (your note: not shaded) &rarr; empty. A fully shaded 2&times;2 block, or
 more than four shaded squares in one region, turns grey. Every puzzle has exactly one solution.</p>
 <script src="common.js"></script>
+<script src="daily.js"></script>
 <script src="puzzle.js"></script>
 <script>
 (function () {
@@ -147,6 +148,7 @@ more than four shaded squares in one region, turns grey. Every puzzle has exactl
     }
     h.push('</table>');
     boardEl.innerHTML = h.join('');
+    if (g.done) KG.solved();
     KG.save(KEY, { level: level, g: g, last: last });
   }
   boardEl.onclick = function (e) {

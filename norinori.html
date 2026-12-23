@@ -30,6 +30,7 @@ may cross a thick border. Two dominoes may touch only at a corner. Tap a square:
 note: not shaded) &rarr; empty. Shaded squares turn grey when a region has three or more, or when a square touches two
 or more shaded squares.</p>
 <script src="common.js"></script>
+<script src="daily.js"></script>
 <script src="puzzle.js"></script>
 <script>
 (function () {
@@ -110,6 +111,7 @@ or more shaded squares.</p>
     }
     h.push('</table>');
     KG.$('board').innerHTML = h.join('');
+    if (g.done) KG.solved();
     KG.save(KEY, { level: level, g: g });
   }
   KG.$('board').onclick = function (e) {

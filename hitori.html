@@ -25,6 +25,7 @@
 squares must stay joined in one piece. Tap a square once to shade it, again to circle it (a reminder that it stays
 white), and a third time to clear it. If you only shade numbers that repeat, every puzzle has exactly one answer.</p>
 <script src="common.js"></script>
+<script src="daily.js"></script>
 <script src="puzzle.js"></script>
 <script>
 (function () {
@@ -166,6 +167,7 @@ white), and a third time to clear it. If you only shade numbers that repeat, eve
     h.push('</table>');
     boardEl.innerHTML = h.join('');
     KG.text(statusEl, g.done ? 'Solved \u2014 well done!' : blackCount + (blackCount === 1 ? ' black square' : ' black squares') + (msg ? ' \u2014 ' + msg : ''));
+    if (g.done) KG.solved();
     KG.save(KEY, { size: size, g: g });
   }
 

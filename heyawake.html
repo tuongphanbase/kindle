@@ -35,6 +35,7 @@ cross one thick line, never span three rooms). Tap: empty &rarr; black &rarr; do
 empty. A number is underlined when its room is right and boxed when it has too many. Black squares that touch turn
 hollow. Check draws a line through every white run that crosses two thick lines. Each puzzle has one answer.</p>
 <script src="common.js"></script>
+<script src="daily.js"></script>
 <script src="puzzle.js"></script>
 <script>
 (function () {
@@ -278,6 +279,7 @@ hollow. Check draws a line through every white run that crosses two thick lines.
     }
     h.push('</table>');
     KG.$('board').innerHTML = h.join('');
+    if (g.done) KG.solved();
     KG.save(KEY, { level: level, g: g, hist: hist, seen: seen });
   }
   KG.$('board').onclick = function (e) {

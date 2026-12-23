@@ -37,6 +37,7 @@ corner is the total of the white squares to its <b>right</b>, up to the next dar
 sum. Tap a square, then a number (&times; clears it). <b>Check</b> shows wrong numbers in black. Every puzzle has
 exactly one solution. Your puzzle is saved automatically.</p>
 <script src="common.js"></script>
+<script src="daily.js"></script>
 <script>
 var KK = {};
 /* Puzzles made by a generator script (random symmetric pattern with runs of 2 to 6, random digits, changed
@@ -254,6 +255,7 @@ KK.DATA = {
       keys.push('<button data-n="0">&times;</button>');
       padEl.innerHTML = keys.join('');
     }
+    if (done) KG.solved();
     KG.save(KEY, { size: size, pz: pz, cells: cells, hist: hist });
   }
   function fresh() {

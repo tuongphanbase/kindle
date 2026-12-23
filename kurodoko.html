@@ -31,6 +31,7 @@ squares it can see in a straight line up, down, left and right, counting itself;
 view. Tap a square: empty &rarr; shaded &rarr; dot (your note: stays white) &rarr; empty. A number is underlined when
 it can see exactly its count; touching shaded squares and impossible numbers turn grey.</p>
 <script src="common.js"></script>
+<script src="daily.js"></script>
 <script>
 (function () {
   var KEY = 'kg-kurodoko';
@@ -129,6 +130,7 @@ it can see exactly its count; touching shaded squares and impossible numbers tur
     }
     h.push('</table>');
     KG.$('board').innerHTML = h.join('');
+    if (g.done) KG.solved();
     KG.save(KEY, { level: level, g: g });
   }
   KG.$('board').onclick = function (e) {

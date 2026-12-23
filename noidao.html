@@ -27,6 +27,7 @@ bridges end there. Bridges run straight across or down, never cross each other, 
 <b>one or two</b> bridges between them. Tap an island, then a second island in the same row or column: each pair of
 taps adds a bridge, and the third takes them away. An island turns black when it has the right number of bridges.</p>
 <script src="common.js"></script>
+<script src="daily.js"></script>
 <script>
 (function () {
   var KEY = 'kg-bridges', DIRS = [[0, 1], [1, 0], [0, -1], [-1, 0]];
@@ -189,6 +190,7 @@ taps adds a bridge, and the third takes them away. An island turns black when it
     if (!g.won && done === g.isl.length) st = 'All numbers are right, but the islands are not all joined yet';
     if (msg && !g.won) st += ' — ' + msg;
     KG.text(statusEl, st);
+    if (g.won) KG.solved();
     KG.save(KEY, { size: size, g: g, hist: hist });
   }
 

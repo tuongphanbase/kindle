@@ -30,6 +30,7 @@ once. Two squares with the same number may never touch, not even diagonally. Bol
 tap a number below (&times; clears it; numbers too big for the region are dotted). Check marks wrong numbers in black;
 Hint fills one square. Every puzzle has exactly one solution.</p>
 <script src="common.js"></script>
+<script src="daily.js"></script>
 <script src="puzzle.js"></script>
 <script>
 (function () {
@@ -94,6 +95,7 @@ Hint fills one square. Every puzzle has exactly one solution.</p>
     for (i = 1; i <= 5; i++) keys.push('<button data-n="' + i + '"' + (i > max ? ' disabled' : '') + '>' + i + '</button>');
     keys.push('<button data-n="0">&times;</button>');
     padEl.innerHTML = keys.join('');
+    if (g.done) KG.solved();
     KG.save(KEY, { level: level, g: g, last: last });
   }
   boardEl.onclick = function (e) {

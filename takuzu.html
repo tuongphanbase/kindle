@@ -28,6 +28,7 @@ Rules: no more than <b>two</b> of the same number next to each other in a row or
 many 0s as 1s; and no two rows (or two columns) are the same. Grey squares are given. Every puzzle can be solved by
 logic, without guessing.</p>
 <script src="common.js"></script>
+<script src="daily.js"></script>
 <script>
 (function () {
   var KEY = 'kg-takuzu';
@@ -135,6 +136,7 @@ logic, without guessing.</p>
     }
     h.push('</table>');
     boardEl.innerHTML = h.join('');
+    if (g.done) KG.solved();
     KG.save(KEY, { size: size, g: g });
   }
   function checkDone() {

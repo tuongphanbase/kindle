@@ -32,6 +32,7 @@ the line one square longer, again and again. Tap a square on the line to cut it 
 line cuts that line back. Tap any square of an unfinished line to carry on from there. A number turns black when its
 pair is joined.</p>
 <script src="common.js"></script>
+<script src="daily.js"></script>
 <script>
 (function () {
   var KEY = 'kg-numberlink';
@@ -164,6 +165,7 @@ pair is joined.</p>
     }
     out.push('</table>');
     KG.$('board').innerHTML = out.join('');
+    if (done) KG.solved();
     KG.save(KEY, { level: level, pz: pz, paths: paths, active: active, last: last });
   }
 

@@ -161,6 +161,7 @@ PZ.game = function (P) {
     for (i = 1; i <= n; i++) keys.push('<button data-n="' + i + '">' + i + '</button>');
     keys.push('<button data-n="0">&times;</button>');
     padEl.innerHTML = keys.join('');
+    if (done) KG.solved();
     KG.save(P.key, { level: level, pz: pz, cells: cells });
   }
   boardEl.onclick = function (e) {

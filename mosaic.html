@@ -30,6 +30,7 @@ shades none of it. Every puzzle has exactly one solution. Tap a square: empty &r
 shaded) &rarr; empty. A number turns thin once every square around it is shaded or dotted and the count is right, and gets a
 frame when its count can no longer come out right.</p>
 <script src="common.js"></script>
+<script src="daily.js"></script>
 <script>
 (function () {
   var KEY = 'kg-mosaic';
@@ -199,6 +200,7 @@ frame when its count can no longer come out right.</p>
     }
     h.push('</table>');
     KG.$('board').innerHTML = h.join('');
+    if (done) KG.solved();
     KG.save(KEY, { level: level, pz: pz, cells: cells, last: last });
   }
 

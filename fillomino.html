@@ -42,6 +42,7 @@ of the same size never touch along a side. Grey squares are given. Tap a square,
 Thick lines appear between different numbers, so finished groups show as shapes. <b>Check</b> blackens wrong
 numbers. Every puzzle has exactly one solution. Your puzzle is saved automatically.</p>
 <script src="common.js"></script>
+<script src="daily.js"></script>
 <script>
 (function () {
   var KEY = 'kg-fillomino', MAXV = 9;
@@ -303,6 +304,7 @@ numbers. Every puzzle has exactly one solution. Your puzzle is saved automatical
     for (i = 1; i <= MAXV; i++) keys.push('<button data-n="' + i + '">' + i + '</button>');
     keys.push('<button data-n="0">&times;</button>');
     padEl.innerHTML = keys.join('');
+    if (g.done) KG.solved();
     KG.save(KEY, { size: size, g: g, hist: hist });
   }
   function setCell(p, v) {

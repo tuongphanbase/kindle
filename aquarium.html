@@ -29,6 +29,7 @@ each row and under each column say how many squares there hold water. Every puzz
 square to fill its tank up to that square's row; tap a full square to empty its row and everything above it in that tank.
 A number is struck through when its row or column is right, and turns black when it has too much water.</p>
 <script src="common.js"></script>
+<script src="daily.js"></script>
 <script>
 (function () {
   var KEY = 'kg-aquarium';
@@ -220,6 +221,7 @@ A number is struck through when its row or column is right, and turns black when
     for (c = 0; c < n; c++) h.push(countCell(colHave[c], pz.cols[c], S, fs));
     h.push('<td class="ct"></td></tr></table>');
     KG.$('board').innerHTML = h.join('');
+    if (done) KG.solved();
     KG.save(KEY, { level: level, pz: pz, cells: cells, last: last });
   }
 

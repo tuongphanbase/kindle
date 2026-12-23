@@ -1,6 +1,6 @@
 CACHE MANIFEST
 # Written by tools/build-offline.js; do not edit by hand.
-# Version 112241b5c02d
+# Version c11bb74607ad
 
 CACHE:
 ./
@@ -11,6 +11,7 @@ bacay.html
 baucua.html
 cangua.html
 caro.html
+caudongay.html
 chess.html
 codam.html
 coganh.html
@@ -20,6 +21,7 @@ common.js
 connect4.html
 coup.html
 covay.html
+daily.js
 dayhop.html
 doanchu.html
 doanma.html

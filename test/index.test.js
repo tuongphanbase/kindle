@@ -10,7 +10,9 @@ const vm = require('node:vm');
 
 const root = path.join(__dirname, '..');
 const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const games = fs.readdirSync(root).filter((f) => /\.html$/.test(f) && f !== 'index.html').sort();
+// Pages in the "every day" block at the top: not games, so not counted with them.
+const everyDay = ['caudongay.html'];
+const games = fs.readdirSync(root).filter((f) => /\.html$/.test(f) && f !== 'index.html' && everyDay.indexOf(f) < 0).sort();
 
 function cardLinks(html) {
   const out = [];
@@ -22,7 +24,7 @@ function cardLinks(html) {
 
 function sections() {
   const out = [];
-  const re = /<div class="sec" id="([a-z0-9]+)">([\s\S]*?)<a class="up"/g;
+  const re = /<div class="sec" id="(?!ngay")([a-z0-9]+)">([\s\S]*?)<a class="up"/g;
   let m;
   while ((m = re.exec(page))) out.push({ id: m[1], cards: cardLinks(m[2]) });
   return out;
@@ -32,6 +34,17 @@ test('every game page is on the home page exactly once', () => {
   const linked = sections().reduce((all, s) => all.concat(s.cards), []);
   assert.deepStrictEqual(linked.slice().sort(), games);
   assert.strictEqual(new Set(linked).size, linked.length, 'a game is listed twice');
+});
+
+test('the "every day" block comes before the find box and links its pages once each', () => {
+  const m = /<div class="sec" id="ngay">([\s\S]*?)<\/div>\s*<\/div>\s*<form id="find"/.exec(page);
+  assert.ok(m, 'block #ngay');
+  const links = [];
+  const re = /<a class="card day" href="([^"]+)"/g;
+  let a;
+  while ((a = re.exec(m[1]))) links.push(a[1]);
+  assert.deepStrictEqual(links, everyDay);
+  for (const f of links) assert.ok(fs.existsSync(path.join(root, f)), f + ' is missing');
 });
 
 test('every local link points to a file that exists', () => {

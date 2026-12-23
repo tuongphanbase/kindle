@@ -24,6 +24,7 @@
 touch each other, not even diagonally. Tap a square to cycle: empty &rarr; small grey dot (your note: no star here)
 &rarr; star &rarr; empty. Squares where stars clash are shaded.</p>
 <script src="common.js"></script>
+<script src="daily.js"></script>
 <script src="puzzle.js"></script>
 <script>
 (function () {
@@ -114,6 +115,7 @@ touch each other, not even diagonally. Tap a square to cycle: empty &rarr; small
     }
     h.push('</table>');
     KG.$('board').innerHTML = h.join('');
+    if (g.done) KG.solved();
     KG.save(KEY, { level: level, g: g });
   }
   KG.$('board').onclick = function (e) {

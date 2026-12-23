@@ -23,6 +23,7 @@ number is how many squares the rectangle covers. To draw a rectangle, tap one co
 the opposite corner. A new rectangle replaces any it overlaps. Tap the same square twice to remove the rectangle on
 it. Rectangles that break the rule are shaded grey. Every puzzle has exactly one answer.</p>
 <script src="common.js"></script>
+<script src="daily.js"></script>
 <script>
 (function () {
   var KEY = 'kg-shikaku';
@@ -221,6 +222,7 @@ it. Rectangles that break the rule are shaded grey. Every puzzle has exactly one
     if (!g.done && pend >= 0) st2 += ' \u2014 now tap the opposite corner';
     else if (!g.done && msg) st2 += ' \u2014 ' + msg;
     KG.text(statusEl, st2);
+    if (g.done) KG.solved();
     KG.save(KEY, { size: size, g: g });
   }
 

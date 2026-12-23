@@ -32,6 +32,7 @@ Tap a square to select it (thick frame), then tap a square next to it to draw a 
 line that is already there. The selection moves along with you, so you can trace the loop tap by tap. Tap the selected
 square again to let go of it.</p>
 <script src="common.js"></script>
+<script src="daily.js"></script>
 <script>
 (function () {
   var KEY = 'kg-masyu', SIZES = ['6', '8', '10'];
@@ -178,6 +179,7 @@ square again to let go of it.</p>
       if (msg) st += ' \u2014 ' + msg;
     }
     KG.text(statusEl, st);
+    if (g.won) KG.solved();
     KG.save(KEY, { size: size, g: g, hist: hist, last: last });
   }
 
