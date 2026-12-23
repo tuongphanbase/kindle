@@ -11,7 +11,7 @@ const vm = require('node:vm');
 const root = path.join(__dirname, '..');
 const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 // Pages in the "every day" block at the top: not games, so not counted with them.
-const everyDay = ['caudongay.html'];
+const everyDay = ['caudongay.html', 'bangtin.html'];
 const games = fs.readdirSync(root).filter((f) => /\.html$/.test(f) && f !== 'index.html' && everyDay.indexOf(f) < 0).sort();
 
 function cardLinks(html) {

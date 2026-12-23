@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="vi" manifest="offline.appcache">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Kindle B&#7843;ng tin</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .page { max-width: 760px; margin: 0 auto; }
+  .day { text-align: center; font-size: 26px; font-weight: bold; margin: 10px 0 2px; }
+  .when { text-align: center; font-size: 18px; margin: 0 0 6px; }
+  .warn { border: 3px solid #000; padding: 8px 10px; margin: 8px 0; font-size: 18px; font-weight: bold; }
+  .bar { text-align: center; margin: 6px 0; }
+  .bar button { font-size: 20px; font-weight: bold; min-height: 52px; padding: 8px 18px; }
+  h2 { font-size: 22px; margin: 18px 0 0; padding-bottom: 3px; border-bottom: 3px solid #000; }
+  .asof { font-size: 16px; margin: 4px 0 2px; }
+  .old { display: inline-block; background: #000; color: #fff; font-weight: bold; padding: 0 7px; margin-right: 6px; }
+  .none { font-size: 18px; margin: 8px 0; }
+  .t { width: 100%; border-collapse: collapse; }
+  .t td { padding: 7px 2px; border-bottom: 1px solid #000; vertical-align: middle; }
+  .t .n { font-size: 20px; }
+  .t .n small { display: block; font-size: 16px; }
+  .t .v { font-size: 25px; font-weight: bold; text-align: right; white-space: nowrap; }
+  .t .v small { font-size: 16px; font-weight: normal; }
+  .t .d { width: 88px; font-size: 19px; text-align: right; white-space: nowrap; }
+  .t .lv { width: 134px; padding-left: 12px; text-align: center; }
+  .lv span { display: block; border: 2px solid #000; padding: 4px 2px; font-size: 18px; font-weight: bold; }
+  .lv span.bad { background: #000; color: #fff; }
+  .sub { font-size: 17px; font-weight: bold; margin: 12px 0 0; }
+  .help { font-size: 16px; max-width: none; margin-top: 16px; }
+</style>
+</head>
+<body>
+<div class="top"><a href="index.html">&larr; Home</a><span class="title">B&#7843;ng tin</span></div>
+<div class="page">
+<div id="day" class="day"></div>
+<div id="when" class="when">&#272;ang t&#7843;i s&#7889; li&#7879;u&#8230;</div>
+<div id="warn"></div>
+<div class="bar"><button id="reload">L&#224;m m&#7899;i</button> <button id="more">Xem &#273;&#7911;</button></div>
+<div id="board"></div>
+<p class="help">S&#7889; li&#7879;u do c&#225;c bot email c&#7911;a b&#7841;n thu th&#7853;p, th&#432;&#7901;ng v&#224;i gi&#7901; m&#7897;t l&#7847;n. Trang ch&#7881; t&#7843;i l&#7841;i khi
+m&#7903; ho&#7863;c khi b&#7845;m L&#224;m m&#7899;i. M&#7885;i gi&#7901; ghi theo gi&#7901; Vi&#7879;t Nam. AQI theo thang M&#7929;: t&#7915; 101 tr&#7903; l&#234;n &#273;&#432;&#7907;c t&#244; &#273;en.</p>
+</div>
+<script src="common.js"></script>
+<script src="bangtin.js"></script>
+<script>BT.start();</script>
+<script src="offline.js"></script>
+</body>
+</html>
