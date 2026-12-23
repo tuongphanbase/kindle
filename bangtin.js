@@ -222,7 +222,9 @@ var BT = {};
       for (i = 0; i < m.air.rows.length; i++) {
         var a = m.air.rows[i], pt = BT.time(a.peakAt), sub = '';
         if (a.peak !== null && a.peak !== undefined && pt !== null) {
-          sub = '<small>Cao nhất ' + a.peak + ' (' + BT.level(a.peak) + ') lúc ' + BT.clock(pt).substr(0, 5) + '</small>';
+          // A peak at a later hour than the reading comes from the bot's forecast, so it says so.
+          var at = BT.time(a.at), ahead = at !== null && at !== undefined && pt > at;
+          sub = '<small>' + (ahead ? 'Dự báo cao nhất ' : 'Cao nhất ') + a.peak + ' (' + BT.level(a.peak) + ') lúc ' + BT.clock(pt).substr(0, 5) + '</small>';
         }
         h += '<tr><td class="n">' + esc(a.n) + sub + '</td><td class="v">' + a.aqi + '</td><td class="lv"><span' +
           (a.aqi > 100 ? ' class="bad"' : '') + '>' + BT.level(a.aqi) + '</span></td></tr>';

@@ -81,7 +81,7 @@ test('the four sections show the bots\' figures with their times', () => {
   assert.match(b, /VN-Index 1\.616,56 −0,19% HNX-Index 249,64 \+2,21%/);
   assert.doesNotMatch(b, /UPCOM/, 'an index with no row for the newest day is left out');
   assert.match(b, /VIC 241\.900 −0,66%/);
-  assert.match(b, /AQI lúc 10:00 ngày 23\/12.*Hà Nội Cao nhất 153 \(Xấu\) lúc 18:00 138 Kém/);
+  assert.match(b, /AQI lúc 10:00 ngày 23\/12.*Hà Nội Dự báo cao nhất 153 \(Xấu\) lúc 18:00 138 Kém/);
   assert.doesNotMatch(b, /SỐ CŨ|Chưa/);
   assert.match(p.el('board').html, /A&lt;b&gt;/, 'names are escaped');
   assert.match(p.el('board').html, /class="bad">Kém/);
@@ -202,4 +202,14 @@ test('the page stays e-ink friendly and plain ES5', () => {
   const colours = new Set((css.match(/#[0-9a-f]{3,6}\b/gi) || []).map((c) => c.toLowerCase()));
   for (const c of colours) assert.ok(['#000', '#fff', '#bbb'].includes(c), c);
   assert.doesNotMatch(page, /(?:src|href)="https?:/, 'no scripts or styles from other sites');
+});
+
+test('a peak at a later hour is marked as a forecast, an earlier one is not', () => {
+  const air = { updated_at: '2026-12-23T08:19:24+00:00', cities: [
+    { name: 'Hà Nội', aqi: 138, time: '2026-12-23T15:00', peak: 153, peak_time: '2026-12-23T18:00' },
+    { name: 'TP.HCM', aqi: 98, time: '2026-12-23T15:00', peak: 122, peak_time: '2026-12-23T14:00' }] };
+  const b = open(Object.assign(all(), { [U.air]: JSON.stringify(air) })).text('board');
+  assert.match(b, /Hà Nội Dự báo cao nhất 153 \(Xấu\) lúc 18:00/);
+  assert.match(b, /TP\.HCM Cao nhất 122 \(Kém\) lúc 14:00/);
+  assert.doesNotMatch(b, /TP\.HCM Dự báo/);
 });
