@@ -125,7 +125,7 @@ you. If you get stuck, use Undo or Restart.</p>
     }
     h.push('</table>');
     boardEl.innerHTML = h.join('');
-    KG.save(KEY, { lvl: lvl, solved: solved });
+    KG.save(KEY, { lvl: lvl, solved: solved, g: { W: g.W, H: g.H, box: g.box, pl: g.pl, moves: g.moves, pushes: g.pushes, hist: g.hist, done: g.done } });
   }
 
   KG.$('up').onclick = function () { move(-1, 0); };
@@ -155,6 +155,18 @@ you. If you get stuck, use Undo or Restart.</p>
   KG.$('nextBtn').onclick = function () { if (lvl < LEVELS.length - 1) { lvl++; load(); render(); } };
   window.onresize = render;
   load();
+  /* A level left half-way is kept: the boxes and the player come back where they were. */
+  (function (x) {
+    var i, n = 0, m = 0;
+    if (!x || saved.lvl !== lvl || x.W !== g.W || x.H !== g.H || !(x.box instanceof Array) || x.box.length !== g.box.length ||
+      !(x.hist instanceof Array) || typeof x.moves !== 'number' || typeof x.pushes !== 'number' || !g.inside[x.pl] || g.wall[x.pl]) return;
+    for (i = 0; i < g.box.length; i++) {
+      if (x.box[i] && (g.wall[i] || !g.inside[i])) return;
+      n += g.box[i] ? 1 : 0; m += x.box[i] ? 1 : 0;
+    }
+    if (n !== m || x.box[x.pl]) return;
+    g.box = x.box; g.pl = x.pl; g.moves = x.moves; g.pushes = x.pushes; g.hist = x.hist; g.done = !!x.done;
+  })(saved.g);
   render();
 })();
 </script>

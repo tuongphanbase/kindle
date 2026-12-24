@@ -1,15 +1,16 @@
 CACHE MANIFEST
 # Written by tools/build-offline.js; do not edit by hand.
-# Version 36069b76ca11
+# Version cb18478a63f0
 
 CACHE:
 ./
 2048.html
 akari.html
+amlich.js?v=6f29ce79
 aquarium.html
 bacay.html
 bangtin.html
-bangtin.js?v=fa3d82e5
+bangtin.js?v=2ae79cfe
 baucua.html
 cangua.html
 caro.html

@@ -76,7 +76,7 @@ It's plain HTML, CSS and ES5 JavaScript with no build step and no external reque
 
 ## News board
 
-`bangtin.html` (**Bảng tin**) shows gold, exchange rates, Vietnamese stocks and air quality on one page, read from the emailer bots' public files. It gives the time of every figure and says when data is old, missing or offline. It is the only page that reads from another site (`raw.githubusercontent.com`). The page is saved for offline use but its data is not: with no connection it shows the last figures it read, marked as saved. Do not add the data files to `sw.js` or `offline.appcache`.
+`bangtin.html` (**Bảng tin**) shows today's lunar date and the days left to Tết (worked out on the device by `amlich.js`, so they show offline too), then gold, exchange rates, Vietnamese stocks and air quality on one page, read from the emailer bots' public files. It gives the time of every figure and says when data is old, missing or offline. It is the only page that reads from another site (`raw.githubusercontent.com`). The page is saved for offline use but its data is not: with no connection it shows the last figures it read, marked as saved. Do not add the data files to `sw.js` or `offline.appcache`.
 
 ## Home page
 

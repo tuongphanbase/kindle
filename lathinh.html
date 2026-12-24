@@ -42,7 +42,13 @@ player with more pairs wins.</p>
     g = { R: R, C: C, cards: cards, state: [], open: [], turns: 0, player: 1, score: [0, 0, 0], left: R * C / 2 };
     for (i = 0; i < R * C; i++) g.state.push(0); // 0 down, 1 up (temporary), 2 matched
   }
-  newGame();
+  /* A game left half-way is kept and comes back when the page opens again. */
+  function usable(x) {
+    var p = size.split('x'), n = parseInt(p[0], 10) * parseInt(p[1], 10);
+    return !!x && x.R * x.C === n && x.cards instanceof Array && x.cards.length === n && x.state instanceof Array &&
+      x.state.length === n && x.open instanceof Array && x.score instanceof Array && typeof x.left === 'number' && typeof x.turns === 'number';
+  }
+  if (usable(saved.g)) g = saved.g; else newGame();
 
   function render() {
     var txt;
@@ -62,7 +68,7 @@ player with more pairs wins.</p>
     }
     h.push('</table>');
     boardEl.innerHTML = h.join('');
-    KG.save(KEY, { size: size, mode: mode, best: best });
+    KG.save(KEY, { size: size, mode: mode, best: best, g: g });
   }
   boardEl.onclick = function (e) {
     var v = KG.attrFromEvent(e, boardEl, 'data-sq');

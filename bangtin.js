@@ -53,6 +53,22 @@ var BT = {};
     return DAYS[d.getUTCDay()] + ', ' + d.getUTCDate() + '/' + (d.getUTCMonth() + 1) + '/' + d.getUTCFullYear();
   };
 
+  /* ---- Âm lịch: today's lunar date and the days left to Tết, worked out on the device (amlich.js) ---- */
+  function lunarDay(n) { return n <= 10 ? 'mùng ' + n : String(n); }
+  function lunarMonth(n) { return n === 1 ? 'Giêng' : (n === 12 ? 'Chạp' : String(n)); }
+  /* ms -> ['Âm lịch: 16 tháng 11 năm Bính Ngọ', 'Còn 44 ngày đến Tết Đinh Mùi (Thứ Bảy, 6/2/2027)'] */
+  BT.lunar = function (ms) {
+    var p = BT.vnDate(ms).split('-'), y = +p[0], m = +p[1], d = +p[2], L = AL.fromSolar(d, m, y), next, tet, left, wd;
+    var first = 'Âm lịch: ' + lunarDay(L.day) + ' tháng ' + lunarMonth(L.month) + (L.leap ? ' nhuận' : '') + ' năm ' + AL.yearName(L.year);
+    if (L.month === 1 && !L.leap && L.day <= 3) return [first, 'Hôm nay là mùng ' + L.day + ' Tết ' + AL.yearName(L.year) + '.'];
+    next = L.year + 1;
+    tet = AL.tet(next);
+    left = AL.days({ d: d, m: m, y: y }, tet);
+    wd = DAYS[new Date(Date.UTC(tet.y, tet.m - 1, tet.d)).getUTCDay()];
+    return [first, (left === 1 ? 'Mai là Tết ' + AL.yearName(next) : 'Còn ' + left + ' ngày đến Tết ' + AL.yearName(next)) +
+      ' (' + wd + ', ' + tet.d + '/' + tet.m + '/' + tet.y + ').'];
+  };
+
   /* ---- Numbers, the way the emails write them: 26.071,88 ---- */
   BT.num = function (v, dec) {
     var s = Math.abs(v).toFixed(dec || 0).split('.');
@@ -290,6 +306,10 @@ var BT = {};
       // A device clock that runs behind the data is wrong; the data's own time is the better "now".
       var now = model ? Math.max(BT.now(), BT.time(model.made)) : BT.now();
       KG.text(KG.$('day'), BT.longDay(now));
+      if (typeof AL !== 'undefined' && KG.$('amlich')) {
+        var al = BT.lunar(now);
+        KG.$('amlich').innerHTML = esc(al[0]) + '<b>' + esc(al[1]) + '</b>';
+      }
       KG.text(KG.$('more'), full ? 'Xem gọn' : 'Xem đủ');
       var w = '';
       if (model) {

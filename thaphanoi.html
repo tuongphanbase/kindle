@@ -37,7 +37,20 @@ disc, then tap another peg to put it there. You may never put a bigger disc on a
     g = { pegs: [a, [], []], moves: 0, hist: [] };
     pick = -1;
   }
-  reset();
+  /* A game left half-way is kept and comes back when the page opens again. */
+  function usable(x) {
+    var k = parseInt(n, 10), seen = 0, i, j;
+    if (!x || !(x.pegs instanceof Array) || x.pegs.length !== 3 || typeof x.moves !== 'number' || !(x.hist instanceof Array)) return false;
+    for (i = 0; i < 3; i++) {
+      if (!(x.pegs[i] instanceof Array)) return false;
+      for (j = 0; j < x.pegs[i].length; j++) {
+        if (typeof x.pegs[i][j] !== 'number' || (j && x.pegs[i][j] > x.pegs[i][j - 1])) return false;
+        seen++;
+      }
+    }
+    return seen === k;
+  }
+  if (usable(saved.g)) g = saved.g; else reset();
 
   function render() {
     var k = parseInt(n, 10), min = Math.pow(2, k) - 1, done = g.pegs[2].length === k;
@@ -56,7 +69,7 @@ disc, then tap another peg to put it there. You may never put a bigger disc on a
     }
     h.push('</tr></table>');
     KG.$('board').innerHTML = h.join('');
-    KG.save(KEY, { n: n, best: best });
+    KG.save(KEY, { n: n, best: best, g: g });
   }
   KG.$('board').onclick = function (e) {
     var v = KG.attrFromEvent(e, KG.$('board'), 'data-p');
