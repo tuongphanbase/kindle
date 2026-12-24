@@ -39,7 +39,6 @@ body{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:rgba(0,0,0,0)}
 .s.c{width:14px;height:9px;margin:-4px 0 0 -7px;border-radius:6px 4px 5px 7px;-webkit-border-radius:6px 4px 5px 7px}
 .s.d{width:10px;height:12px;margin:-6px 0 0 -5px;border-radius:5px 4px 6px 5px;-webkit-border-radius:5px 4px 6px 5px}
 /* A small white fleck makes each pebble read as a stone rather than a dot. */
-.s i{position:absolute;left:2px;top:2px;width:3px;height:2px;background:#fff;border-radius:1px;-webkit-border-radius:1px}
 /* Quan: one big white stone with a thick black edge, so it never blends with the small black ones. */
 .qn{position:absolute;left:50%;top:22%;width:50px;height:40px;margin:-20px 0 0 -25px;background:#fff;border:5px solid #000;
   border-radius:55% 45% 50% 42% / 60% 52% 48% 45%;-webkit-border-radius:55% 45% 50% 42% / 60% 52% 48% 45%}
@@ -84,7 +83,6 @@ body{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:rgba(0,0,0,0)}
   .pile{height:82px}.qL .pile,.qR .pile{height:166px}
   .s.a{width:9px;height:7px;margin:-3px 0 0 -4px}.s.b{width:8px;height:8px;margin:-4px 0 0 -4px}
   .s.c{width:10px;height:7px;margin:-3px 0 0 -5px}.s.d{width:7px;height:9px;margin:-4px 0 0 -3px}
-  .s i{left:1px;top:1px;width:2px;height:2px}
   .qn{width:38px;height:30px;margin:-15px 0 0 -19px;border-width:4px}.qn i{left:6px;top:4px;width:9px}
   .side{font-size:18px}.side .pts{font-size:24px}
   .btn{font-size:16px;padding:6px 10px}.dir{min-width:104px}
@@ -209,11 +207,11 @@ function slots(i){if(slotCache[i])return slotCache[i];var q=isQuan(i),cols=q?3:5
   for(r=0;r<rows;r++)for(c=0;c<cols;c++)list.push({x:x0+(c+0.5)*w/cols,y:top0+(r+0.5)*hgt/rows});
   for(k=list.length-1;k>0;k--){j=Math.floor(rnd(i*97+k)*(k+1));tmp=list[k];list[k]=list[j];list[j]=tmp}
   slotCache[i]=list;return list}
-function stoneHtml(cls){return '<span class="s '+cls+'"><i></i></span>'}
+function stoneHtml(cls){return '<span class="s '+cls+'"></span>'}
 function pitHtml(i){var n=state.seeds[i],h='<span class="pile">',k,sl=slots(i),p,layer,jx,jy;
   if(isQuan(i)&&state.mandarins[i])h+='<span class="qn"><i></i></span>';
   for(k=0;k<n;k++){p=sl[k%sl.length];layer=Math.floor(k/sl.length);jx=(rnd(i*131+k*7)-0.5)*9+layer*5;jy=(rnd(i*71+k*13)-0.5)*9+layer*4;
-    h+='<span class="s '+SHAPES[Math.floor(rnd(i*31+k)*4)]+'" style="left:'+(p.x+jx).toFixed(1)+'%;top:'+(p.y+jy).toFixed(1)+'%"><i></i></span>'}
+    h+='<span class="s '+SHAPES[Math.floor(rnd(i*31+k)*4)]+'" style="left:'+(p.x+jx).toFixed(1)+'%;top:'+(p.y+jy).toFixed(1)+'%"></span>'}
   return h+'</span>'}
 function trayHtml(q,stones){var h='<span class="tray">',k;for(k=0;k<q;k++)h+='<span class="qn"><i></i></span>';for(k=0;k<stones;k++)h+=stoneHtml(SHAPES[k%4]);return h+'</span>'}
 function sideHtml(p){var s=state.scores[p],q=state.quans[p],stones=s-q*5,how;
