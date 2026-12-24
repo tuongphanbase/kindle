@@ -38,6 +38,17 @@ appear you lose that bet. If you run out of money you get 100 more.</p>
   var EN = ['gourd', 'crab', 'shrimp', 'fish', 'rooster', 'deer'];
   var saved = KG.load(KEY) || {};
   var money = saved.money === undefined ? 100 : saved.money, chip = saved.chip || '10', bets = [0, 0, 0, 0, 0, 0], dice = null, msg = 'Place your bets!';
+  /* The bets on the table and the last roll are kept and come back when the page opens again. */
+  (function () {
+    var i, ok = saved.bets instanceof Array && saved.bets.length === 6;
+    for (i = 0; ok && i < 6; i++) ok = typeof saved.bets[i] === 'number' && saved.bets[i] >= 0;
+    if (ok) bets = saved.bets;
+    ok = saved.dice instanceof Array && saved.dice.length === 3;
+    for (i = 0; ok && i < 3; i++) ok = saved.dice[i] >= 0 && saved.dice[i] <= 5 && saved.dice[i] === Math.floor(saved.dice[i]);
+    if (ok) dice = saved.dice;
+    if (typeof saved.msg === 'string') msg = saved.msg;
+  })();
+  function save() { KG.save(KEY, { money: money, chip: chip, bets: bets, dice: dice, msg: msg }); }
 
   function placed() { var t = 0; for (var i = 0; i < 6; i++) t += bets[i]; return t; }
   function render() {
@@ -57,7 +68,7 @@ appear you lose that bet. If you run out of money you get 100 more.</p>
     if (dice) for (var j = 0; j < 3; j++) d.push('<span class="die">' + NAMES[dice[j]] + '</span>');
     KG.$('dice').innerHTML = d.join('');
     KG.text(KG.$('status'), msg);
-    KG.save(KEY, { money: money, chip: chip });
+    save();
   }
   KG.$('board').onclick = function (e) {
     var v = KG.attrFromEvent(e, KG.$('board'), 'data-i');
@@ -87,7 +98,7 @@ appear you lose that bet. If you run out of money you get 100 more.</p>
     render();
   };
   KG.$('clearBtn').onclick = function () { bets = [0, 0, 0, 0, 0, 0]; msg = 'Bets cleared.'; render(); };
-  KG.buttonGroup('chips', chip, function (v) { chip = v; KG.save(KEY, { money: money, chip: chip }); });
+  KG.buttonGroup('chips', chip, function (v) { chip = v; save(); });
   render();
 })();
 </script>

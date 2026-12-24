@@ -52,7 +52,13 @@ kind of sum and the level at the top. Your best score for each kind is saved.</p
     return [(a * b) + ' ' + SYM['/'] + ' ' + a, b];
   }
   function start() { g = { n: 0, right: 0, q: question(), typed: '', start: new Date().getTime(), secs: 0, fb: '' }; }
-  start();
+  /* A round left half-way is kept for the next visit; the time away from the page does not count. */
+  (function (x) {
+    if (x && typeof x.n === 'number' && x.n >= 0 && x.n <= ROUND && typeof x.right === 'number' && x.q instanceof Array &&
+        x.q.length === 2 && typeof x.q[1] === 'number' && typeof x.used === 'number') {
+      g = { n: x.n, right: x.right, q: x.q, typed: String(x.typed || ''), start: new Date().getTime() - x.used, secs: x.secs || 0, fb: String(x.fb || '') };
+    } else start();
+  })(saved.g);
   function key() { return op + level; }
   function render() {
     var over = g.n >= ROUND;
@@ -61,7 +67,8 @@ kind of sum and the level at the top. Your best score for each kind is saved.</p
     KG.text(KG.$('q'), over ? (g.right === ROUND ? 'Perfect!' : 'Well done!') : g.q[0] + ' =');
     KG.text(KG.$('ans'), over ? '' : g.typed);
     KG.text(KG.$('fb'), g.fb);
-    KG.save(KEY, { op: op, level: level, best: best });
+    g.used = new Date().getTime() - g.start;
+    KG.save(KEY, { op: op, level: level, best: best, g: g });
   }
   KG.$('keys').onclick = function (e) {
     var k = KG.attrFromEvent(e, KG.$('keys'), 'data-k');

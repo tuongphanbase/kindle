@@ -137,7 +137,7 @@ body{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:rgba(0,0,0,0)}
       <label for="mode">Mode</label>
       <select id="mode" onchange="newGame()"><option value="computer" selected>Computer</option><option value="two">2 Players</option></select>
       <label for="level">AI</label>
-      <select id="level"><option value="1">Easy</option><option value="2" selected>Normal</option><option value="3">Hard</option></select>
+      <select id="level" onchange="saveGame()"><option value="1">Easy</option><option value="2" selected>Normal</option><option value="3">Hard</option></select>
       <label for="anim">Moves</label>
       <select id="anim" onchange="saveAnim()"><option value="steps" selected>Step by step</option><option value="instant">Instant</option></select>
     </div>
@@ -155,7 +155,22 @@ function initialState(){return{seeds:[0,5,5,5,5,5,0,5,5,5,5,5],mandarins:[true,f
 function cloneState(s){return{seeds:s.seeds.slice(0),mandarins:s.mandarins.slice(0),scores:s.scores.slice(0),quans:(s.quans||[0,0]).slice(0),player:s.player,over:s.over,message:s.message}}
 function newGame(){lastNote="";handNote="";lastStart=-1;curPit=-1;state=initialState();selectedPit=-1;historyStack=[];aiBusy=false;animating=false;prepareTurn(state);render()}
 function undoMove(){if(aiBusy||animating||historyStack.length===0)return;var mode=document.getElementById("mode").value;lastNote="";lastStart=-1;state=historyStack.pop();if(mode==="computer"&&state.player===TOP&&historyStack.length>0)state=historyStack.pop();selectedPit=-1;curPit=-1;render()}
-function initGame(){var a=null;try{a=window.localStorage.getItem("oaq-anim")}catch(e){}if(a==="instant")document.getElementById("anim").value="instant";newGame()}
+function initGame(){var a=null;try{a=window.localStorage.getItem("oaq-anim")}catch(e){}if(a==="instant")document.getElementById("anim").value="instant";if(!loadGame())newGame()}
+/* The game in progress is kept in the browser (key oaq-game) after every finished move, and comes back when the page
+   opens again; New Game starts over. A saved game that does not look right is ignored. */
+function okState(s){var i;if(!s||!(s.seeds instanceof Array)||s.seeds.length!==12||!(s.mandarins instanceof Array)||s.mandarins.length!==12||
+  !(s.scores instanceof Array)||s.scores.length!==2||(s.player!==TOP&&s.player!==BOTTOM))return false;
+  for(i=0;i<12;i++)if(typeof s.seeds[i]!=="number"||s.seeds[i]<0||s.seeds[i]!==Math.floor(s.seeds[i]))return false;return true}
+function saveGame(){if(!state||animating)return;try{window.localStorage.setItem("oaq-game",JSON.stringify({s:state,h:historyStack,note:lastNote,last:lastStart,
+  mode:document.getElementById("mode").value,level:document.getElementById("level").value}))}catch(e){}}
+function loadGame(){var g=null,i,h=[];try{g=JSON.parse(window.localStorage.getItem("oaq-game")||"null")}catch(e){}
+  if(!g||!okState(g.s))return false;if(g.h instanceof Array)for(i=0;i<g.h.length;i++)if(okState(g.h[i]))h.push(cloneState(g.h[i]));
+  if(g.mode==="computer"||g.mode==="two")document.getElementById("mode").value=g.mode;
+  if(g.level==="1"||g.level==="2"||g.level==="3")document.getElementById("level").value=g.level;
+  state=cloneState(g.s);historyStack=h;lastNote=typeof g.note==="string"?g.note:"";lastStart=typeof g.last==="number"?g.last:-1;
+  selectedPit=-1;curPit=-1;aiBusy=false;animating=false;
+  if(!state.over&&document.getElementById("mode").value==="computer"&&state.player===TOP){aiBusy=true;render();setTimeout(computerMove,500)}else render();
+  return true}
 function saveAnim(){try{window.localStorage.setItem("oaq-anim",document.getElementById("anim").value)}catch(e){}}
 function isQuan(i){return i===0||i===6}
 function nextIndex(i,d){var n=i+d;if(n>11)n=0;if(n<0)n=11;return n}
@@ -243,7 +258,7 @@ function render(){if(!state)return;var i,c,status,sel,enabled,who=whoName(state.
   document.getElementById("cwButton").disabled=!enabled;document.getElementById("ccwButton").disabled=!enabled;
   if(animating)sel=handNote;else if(state.over)sel=lastNote+" Press New Game to play again.";else if(selectedPit>=0)sel="Now choose Left or Right.";
   else if(aiBusy)sel=lastNote;else sel=(lastNote?lastNote+" ":"")+(state.message.indexOf("refilled")>=0?state.message+" ":"")+"Tap one of your cells.";
-  setHtml("selection",sel)}
+  setHtml("selection",sel);saveGame()}
 </script>
 <script src="offline.js?v=d6fb31f6"></script>
 </body>

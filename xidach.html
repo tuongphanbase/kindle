@@ -40,6 +40,16 @@ out of chips you get 100 more.</p>
   var KEY = 'kg-xidach', RANKS = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'], SUITS = ['&#9824;', '&#9825;', '&#9826;', '&#9827;'];
   var saved = KG.load(KEY) || {};
   var chips = saved.chips === undefined ? 100 : saved.chips, bet = saved.bet || '10', g = null;
+  /* A hand left half-way is kept and comes back when the page opens again. */
+  (function (x) {
+    function cardsOk(a, min) {
+      if (!(a instanceof Array) || a.length < min) return false;
+      for (var i = 0; i < a.length; i++) if (typeof a[i] !== 'number' || a[i] < 0 || a[i] > 51) return false;
+      return true;
+    }
+    if (x && cardsOk(x.deck, 0) && cardsOk(x.p, 2) && cardsOk(x.d, 2) && typeof x.bet === 'number' && x.deck.length + x.p.length + x.d.length === 52)
+      g = { deck: x.deck, p: x.p, d: x.d, bet: x.bet, over: !!x.over, msg: typeof x.msg === 'string' ? x.msg : '' };
+  })(saved.g);
 
   function rank(c) { return c % 13 + 1; }
   function total(hand) {
@@ -117,7 +127,7 @@ out of chips you get 100 more.</p>
       var tp = total(g.p);
       KG.text(KG.$('status'), g.over ? g.msg + ' Press Deal for another hand.' : (tp < 16 ? 'You have ' + tp + ' — you must draw to at least 16.' : 'Hit or stand?'));
     }
-    KG.save(KEY, { chips: chips, bet: bet });
+    KG.save(KEY, { chips: chips, bet: bet, g: g });
   }
   KG.$('hitBtn').onclick = function () {
     if (!g || g.over || g.p.length >= 5) return;

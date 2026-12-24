@@ -40,6 +40,17 @@ then A, K, Q &hellip; 2. Choose a bet, press <b>Chia b&agrave;i</b>, tap your ca
   var NAMES = ['Nhà cái', 'Anh Ba', 'Chị Tư', 'You'];
   var saved = KG.load(KEY) || {};
   var money = saved.money === undefined ? 100 : saved.money, chip = saved.chip || '10', g = null, msg = 'Choose a bet and press Chia bài.';
+  /* A hand left half-way (the bet already paid) is kept and comes back when the page opens again. */
+  (function (x) {
+    var p, i;
+    if (!x || !(x.hands instanceof Array) || x.hands.length !== 4 || !(x.up instanceof Array) || x.up.length !== 3 || typeof x.bet !== 'number') return;
+    for (p = 0; p < 4; p++) {
+      if (!(x.hands[p] instanceof Array) || x.hands[p].length !== 3) return;
+      for (i = 0; i < 3; i++) if (typeof x.hands[p][i] !== 'number' || x.hands[p][i] < 0 || x.hands[p][i] > 51) return;
+    }
+    g = { hands: x.hands, up: x.up, bet: x.bet, done: !!x.done };
+    if (typeof saved.msg === 'string') msg = saved.msg;
+  })(saved.g);
 
   function rank(c) { return c % 13; }        // 0 = A ... 12 = K
   function suit(c) { return Math.floor(c / 13); }
@@ -104,7 +115,7 @@ then A, K, Q &hellip; 2. Choose a bet, press <b>Chia b&agrave;i</b>, tap your ca
     KG.text(KG.$('status'), msg);
     KG.$('dealBtn').disabled = !!(g && !g.done);
     KG.$('flipBtn').disabled = KG.$('showBtn').disabled = !g || g.done;
-    KG.save(KEY, { money: money, chip: chip });
+    KG.save(KEY, { money: money, chip: chip, g: g, msg: msg });
   }
   KG.$('seats').onclick = function (e) {
     var v = KG.attrFromEvent(e, KG.$('seats'), 'data-i');

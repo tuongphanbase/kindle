@@ -50,6 +50,16 @@ of money you get 100 more.</p>
   ];
   var saved = KG.load(KEY) || {};
   var money = saved.money === undefined ? 100 : saved.money, chip = saved.chip || '10', bets = [0, 0, 0, 0, 0, 0], coins = null, msg = 'Place your bets!';
+  /* The bets on the table (already taken from the money) and the last throw are kept for the next visit. */
+  (function () {
+    var i, ok = saved.bets instanceof Array && saved.bets.length === 6;
+    for (i = 0; ok && i < 6; i++) ok = typeof saved.bets[i] === 'number' && saved.bets[i] >= 0;
+    if (ok) bets = saved.bets;
+    ok = saved.coins instanceof Array && saved.coins.length === 4;
+    for (i = 0; ok && i < 4; i++) ok = typeof saved.coins[i] === 'boolean';
+    if (ok) coins = saved.coins;
+    if (typeof saved.msg === 'string') msg = saved.msg;
+  })();
 
   function staked() { var s = 0; for (var i = 0; i < 6; i++) s += bets[i]; return s; }
   function reds() { var n = 0; for (var i = 0; i < 4; i++) if (coins[i]) n++; return n; }
@@ -68,7 +78,7 @@ of money you get 100 more.</p>
     for (i = 0; i < 4; i++) c.push(coins ? '<span class="coin' + (coins[i] ? ' red' : '') + '">' + (coins[i] ? '&#272;' : 'T') + '</span>' : '<span class="coin cov">?</span>');
     KG.$('bowl').innerHTML = c.join('');
     KG.text(KG.$('status'), msg);
-    KG.save(KEY, { money: money, chip: chip });
+    KG.save(KEY, { money: money, chip: chip, bets: bets, coins: coins, msg: msg });
   }
   KG.$('board').onclick = function (e) {
     var v = KG.attrFromEvent(e, KG.$('board'), 'data-b');

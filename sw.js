@@ -3,7 +3,7 @@
    Pages come from the saved copy first (fast on e-ink, works offline); a new VERSION makes the
    browser fetch everything again and drop the old copy. */
 /*OFFLINE-START*/
-var VERSION = '203472e0cbd1';
+var VERSION = '4f434b54d6a5';
 var FILES = [ "./", "2048.html", "akari.html", "amlich.js?v=6f29ce79", "aquarium.html", "bacay.html", "bangtin.html", "bangtin.js?v=2ae79cfe", "baucua.html", "cangua.html", "caro.html", "caudongay.html", "chess.html", "codam.html", "coganh.html", "cohum.html", "coixay.html", "common.js?v=8bf13cb5", "connect4.html", "coup.html", "covay.html", "daily.js?v=8d83d7f7", "dayhop.html", "doanchu.html", "doanma.html", "dotpha.html", "fillomino.html", "freecell.html", "futoshiki.html", "haichien.html", "hanhtrinh.html", "hasami.html", "hex.html", "heyawake.html", "hitori.html", "hoadungdao.html", "index.html", "kakuro.html", "kenken.html", "khoanhso.html", "killer.html", "kimtuthap.html", "kurodoko.html", "lathinh.html", "lits.html", "loto.html", "masyu.html", "maubinh.html", "mecung.html", "minesweeper.html", "mosaic.html", "nhayco.html", "noidao.html", "noihinh.html", "noio.html", "nonogram.html", "norinori.html", "numberlink.html", "nurikabe.html", "oanquan.html", "offline.js?v=d6fb31f6", "puzzle.js?v=ff185bda", "reversi.html", "ripple.html", "shikaku.html", "skyscrapers.html", "solitaire.html", "starbattle.html", "style.css?v=74b3b057", "sudoku.html", "suguru.html", "takuzu.html", "tamcuc.html", "tatden.html", "tents.html", "thaphanoi.html", "tienlen.html", "timchu.html", "tinh24.html", "tinhnham.html", "uttt.html", "xepso.html", "xiangqi.html", "xidach.html", "xocdia.html", "xucxac.html" ];
 /*OFFLINE-END*/
 var CACHE = 'kindle-games-' + VERSION;
