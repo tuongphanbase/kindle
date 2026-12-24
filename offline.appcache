@@ -1,6 +1,6 @@
 CACHE MANIFEST
 # Written by tools/build-offline.js; do not edit by hand.
-# Version 417cb640e3eb
+# Version cd0ab058407f
 
 CACHE:
 ./
@@ -9,7 +9,7 @@ akari.html
 aquarium.html
 bacay.html
 bangtin.html
-bangtin.js
+bangtin.js?v=fa3d82e5
 baucua.html
 cangua.html
 caro.html
@@ -19,11 +19,11 @@ codam.html
 coganh.html
 cohum.html
 coixay.html
-common.js
+common.js?v=8bf13cb5
 connect4.html
 coup.html
 covay.html
-daily.js
+daily.js?v=8d83d7f7
 dayhop.html
 doanchu.html
 doanma.html
@@ -62,15 +62,15 @@ norinori.html
 numberlink.html
 nurikabe.html
 oanquan.html
-offline.js
-puzzle.js
+offline.js?v=d6fb31f6
+puzzle.js?v=ff185bda
 reversi.html
 ripple.html
 shikaku.html
 skyscrapers.html
 solitaire.html
 starbattle.html
-style.css
+style.css?v=74b3b057
 sudoku.html
 suguru.html
 takuzu.html

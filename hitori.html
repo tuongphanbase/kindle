@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Kindle Hitori</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=74b3b057">
 <style>
   .ht { border-collapse: collapse; margin: 0 auto; border: 3px solid #000; }
   .ht td { padding: 0; border: 2px solid #000; text-align: center; font-weight: bold; font-family: Arial, Helvetica, sans-serif; background: #fff; color: #000; }
@@ -24,9 +24,9 @@
 <b>white</b> squares. Black squares may not touch each other side by side (corners are fine), and all the white
 squares must stay joined in one piece. Tap a square once to shade it, again to circle it (a reminder that it stays
 white), and a third time to clear it. If you only shade numbers that repeat, every puzzle has exactly one answer.</p>
-<script src="common.js"></script>
-<script src="daily.js"></script>
-<script src="puzzle.js"></script>
+<script src="common.js?v=8bf13cb5"></script>
+<script src="daily.js?v=8d83d7f7"></script>
+<script src="puzzle.js?v=ff185bda"></script>
 <script>
 (function () {
   var KEY = 'kg-hitori';
@@ -231,6 +231,6 @@ white), and a third time to clear it. If you only shade numbers that repeat, eve
   if (g && String(g.n) === size) render(); else newPuzzle();
 })();
 </script>
-<script src="offline.js"></script>
+<script src="offline.js?v=d6fb31f6"></script>
 </body>
 </html>

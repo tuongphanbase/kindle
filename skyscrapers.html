@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Kindle Skyscrapers</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=74b3b057">
 <style>
   .pzt { margin: 0 auto; }
   .pzt td { font-family: Georgia, serif; }
@@ -25,8 +25,8 @@
 </div>
 <p class="help">Each square holds a building whose height is its number; every row and column has one building of each height. A number outside the grid says how many buildings you can <b>see</b> from that side, looking along the row or column &mdash; taller buildings hide shorter ones behind them. Tap a square, then a number (&times; clears it). <b>Check</b> shades wrong numbers. Every puzzle has
 exactly one solution. Your puzzle is saved automatically.</p>
-<script src="common.js"></script>
-<script src="puzzle.js"></script>
+<script src="common.js?v=8bf13cb5"></script>
+<script src="puzzle.js?v=ff185bda"></script>
 <script>
 (function () {
   function seen(line) { var m = 0, k = 0; for (var i = 0; i < line.length; i++) if (line[i] > m) { m = line[i]; k++; } return k; }
@@ -87,6 +87,6 @@ exactly one solution. Your puzzle is saved automatically.</p>
   });
 })();
 </script>
-<script src="offline.js"></script>
+<script src="offline.js?v=d6fb31f6"></script>
 </body>
 </html>

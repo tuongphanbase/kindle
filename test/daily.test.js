@@ -50,7 +50,8 @@ function open(page, opts) {
   const ctx = { window: win, document: doc, Date: Clock, setInterval() {}, clearTimeout() {}, setTimeout(f) { timers.push(f); } };
   vm.createContext(ctx);
   for (const m of html.matchAll(/<script(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g)) {
-    if (m[1] !== 'offline.js') vm.runInContext(m[1] ? read(m[1]) : m[2], ctx, { filename: m[1] || page });
+    const file = m[1] && m[1].split('?')[0];
+    if (file !== 'offline.js') vm.runInContext(file ? read(file) : m[2], ctx, { filename: file || page });
   }
   while (timers.length) timers.shift()();
   return { ctx, els, store, home, KD: ctx.KD };
@@ -112,7 +113,7 @@ test('daily.js is ES5 and the pages are e-ink friendly', () => {
 for (const g of KD.GAMES) {
   test(g[1] + ': same puzzle for the same day, kept apart from free play, solving recorded', () => {
     const file = g[0] + '.html', src = read(file);
-    assert.match(src, /<script src="common\.js"><\/script>\n<script src="daily\.js"><\/script>/);
+    assert.match(src, /<script src="common\.js\?v=[0-9a-f]+"><\/script>\n<script src="daily\.js\?v=[0-9a-f]+"><\/script>/);
     let day = KD.first();
     while (KD.puzzle(day).file !== g[0]) day++;
     const iso = KD.iso(day), key = 'kg-ngay-' + iso, o = () => ({ hash: '#ngay-' + iso, now: at(iso + NOON) });

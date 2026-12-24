@@ -2,6 +2,7 @@
    Checks that:
    - offline.appcache, sw.js and the pages match what tools/build-offline.js writes (so nothing is stale);
    - every file a page loads is in the list of files to save, and every listed file exists;
+   - every local script and style sheet is loaded with the ?v= number of its current contents;
    - offline.js stays plain ES5 for the older Kindle browser;
    - sw.js, run against a stand-in for the browser's cache, saves every file on install, serves pages with
      no connection (query strings ignored), sends unknown pages to the home page and drops old versions;
@@ -43,7 +44,7 @@ test('every page uses the manifest and offline.js', () => {
   for (const p of pages) {
     const h = read(p);
     assert.match(h, /<html[^>]*\smanifest="offline\.appcache"/, p + ' has the manifest');
-    assert.ok(h.indexOf(build.SCRIPT_TAG) >= 0, p + ' loads offline.js');
+    assert.match(h, build.SCRIPT_TAG_RE, p + ' loads offline.js');
   }
   assert.match(read('index.html'), /id="offline"/, 'home page has the status line');
 });
@@ -51,13 +52,23 @@ test('every page uses the manifest and offline.js', () => {
 test('the saved list covers every file the pages load, and nothing missing', () => {
   const list = manifestFiles();
   assert.strictEqual(list[0], './');
-  for (const f of list.slice(1)) assert.ok(fs.existsSync(path.join(ROOT, f)), f + ' exists');
+  for (const f of list.slice(1)) {
+    const [name, query] = f.split('?');
+    assert.ok(fs.existsSync(path.join(ROOT, name)), name + ' exists');
+    if (/\.(js|css)$/.test(name)) assert.strictEqual(query, 'v=' + build.assetVersion(read(name)), f + ' has the number of its contents');
+    else assert.strictEqual(query, undefined, f + ' has no ?v=');
+  }
   const set = new Set(list);
   for (const p of pages) {
     assert.ok(set.has(p), p + ' listed');
-    const re = /(?:src|href)="([^"#?:]+)"/g;
+    const re = /(?:src|href)="([^"#:]+)"/g;
     let m;
-    while ((m = re.exec(read(p)))) assert.ok(set.has(m[1]), p + ' loads ' + m[1] + ', which is listed');
+    while ((m = re.exec(read(p)))) {
+      const name = m[1].split('?')[0];
+      // A script or style sheet must be asked for under its listed ?v= address; a link to a page may carry options.
+      if (/\.(js|css)$/.test(name)) assert.ok(set.has(m[1]), p + ' loads ' + m[1] + ', which is listed');
+      else assert.ok(set.has(name), p + ' links to ' + name + ', which is listed');
+    }
   }
   assert.ok(!set.has('sw.js') && !set.has('offline.appcache'), 'the worker and manifest are not saved inside themselves');
   const swFiles = vm.runInNewContext(read('sw.js').match(/var FILES = (\[[^\]]*\]);/)[1]);
@@ -101,7 +112,12 @@ function swWorld() {
         if (x.status === 404) throw new Error('404 ' + r.url);
         m.set(key(r), x);
       }))),
-      match: (r, o) => Promise.resolve(m.get(key(r, o && o.ignoreSearch))),
+      // Like the browser's cache: ignoreSearch drops the query from both the request and the saved addresses.
+      match: (r, o) => {
+        const want = key(r, o && o.ignoreSearch);
+        for (const [k, v] of m) if ((o && o.ignoreSearch ? key(k, true) : k) === want) return Promise.resolve(v);
+        return Promise.resolve(undefined);
+      },
     };
   }
   const caches = {
@@ -138,7 +154,7 @@ test('sw.js saves everything, then works with no connection', async () => {
 
   w.setOnline(false);
   const before = w.fetched.length;
-  for (const u of ['sudoku.html', 'sudoku.html?level=h', 'common.js', 'style.css', '']) {
+  for (const u of ['sudoku.html', 'sudoku.html?level=h', 'common.js', list.find(f => /^common\.js\?v=/.test(f)), 'style.css', '']) {
     const r = await w.fire('fetch', { request: new w.Request(BASE + u) });
     assert.ok(r && r.body, u + ' served offline');
   }

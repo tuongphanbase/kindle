@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Kindle Fillomino</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=74b3b057">
 <style>
   .fo { border-collapse: collapse; margin: 0 auto; border: 3px solid #000; }
   .fo td { padding: 0; border: 1px solid #000; font-family: Georgia, serif; }
@@ -41,8 +41,8 @@ and each group must have exactly that many squares: a 3 sits in a group of three
 of the same size never touch along a side. Grey squares are given. Tap a square, then a number (&times; clears it).
 Thick lines appear between different numbers, so finished groups show as shapes. <b>Check</b> blackens wrong
 numbers. Every puzzle has exactly one solution. Your puzzle is saved automatically.</p>
-<script src="common.js"></script>
-<script src="daily.js"></script>
+<script src="common.js?v=8bf13cb5"></script>
+<script src="daily.js?v=8d83d7f7"></script>
 <script>
 (function () {
   var KEY = 'kg-fillomino', MAXV = 9;
@@ -377,6 +377,6 @@ numbers. Every puzzle has exactly one solution. Your puzzle is saved automatical
   if (!g || String(g.n) !== size) fresh(); else render();
 })();
 </script>
-<script src="offline.js"></script>
+<script src="offline.js?v=d6fb31f6"></script>
 </body>
 </html>

@@ -92,7 +92,7 @@ Open the home page once with Wi-Fi on and wait until its top line says **Offline
 - Older WebKit browsers (the older Kindle Experimental Browser) use the HTML application cache, `offline.appcache`, named in each page's `<html manifest>`. Browsers that have dropped it ignore it.
 - `offline.js`, loaded at the end of every page, starts whichever one the browser has and shows the state on the home page. A new version is picked up on the next visit with a connection; game pages never reload by themselves.
 
-**After adding or changing any page, script or style sheet, run `node tools/build-offline.js`.** It adds the manifest and `offline.js` to new pages and rewrites the file list and version in `offline.appcache` and `sw.js`. `test/offline.test.js` fails until it has been run.
+**After adding or changing any page, script or style sheet, run `node tools/build-offline.js`.** It adds the manifest and `offline.js` to new pages, gives every local script and style sheet a page loads a `?v=` number taken from that file's contents (so a browser never runs an old copy it kept after an update), and rewrites the file list and version in `offline.appcache` and `sw.js`. `test/offline.test.js` fails until it has been run.
 
 ## Design rules (please keep)
 

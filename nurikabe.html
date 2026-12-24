@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Kindle Nurikabe</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=74b3b057">
 <style>
   .nk { border-collapse: collapse; margin: 0 auto; border: 3px solid #000; }
   .nk td { padding: 0; border: 1px solid #000; text-align: center; vertical-align: middle; font-family: Arial, Helvetica, sans-serif; font-weight: bold; background: #fff; color: #000; }
@@ -33,8 +33,8 @@ island holds exactly one number. Islands may not touch each other side by side. 
 together through their sides, and no 2&times;2 block may be all sea. Tap a blank square to change it: blank &rarr; sea
 (black) &rarr; dot (your note: island) &rarr; blank. Check shows wrong squares in grey (or with a white frame on sea
 squares). Every puzzle has exactly one solution.</p>
-<script src="common.js"></script>
-<script src="daily.js"></script>
+<script src="common.js?v=8bf13cb5"></script>
+<script src="daily.js?v=8d83d7f7"></script>
 <script>
 (function () {
   var KEY = 'kg-nurikabe';
@@ -438,6 +438,6 @@ squares). Every puzzle has exactly one solution.</p>
   if (!g || String(g.n) !== size) fresh(); else render();
 })();
 </script>
-<script src="offline.js"></script>
+<script src="offline.js?v=d6fb31f6"></script>
 </body>
 </html>
