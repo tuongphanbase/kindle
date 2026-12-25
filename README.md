@@ -1,5 +1,7 @@
 # Kindle Games
 
+Live page: https://tuongphanbase.github.io/kindle/ (bảng tin: https://tuongphanbase.github.io/kindle/bangtin.html)
+
 A "Kindle Home" page of light games for the Kindle web browser (and any other e-ink or low-power browser):
 
 - **Cờ Gánh**: the Vietnamese capture-by-conversion game (gánh, vây and mở rules), against the computer or a friend
