@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="vi" manifest="offline.appcache">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Sách cổ</title>
+<link rel="stylesheet" href="style.css?v=74b3b057">
+<link rel="stylesheet" href="sach.css?v=cf14befc">
+</head>
+<body>
+<div class="top"><a href="index.html">&larr; Home</a><span class="title">Sách cổ</span></div>
+<div class="thu">
+<p class="help">Truyện thơ và ngâm khúc cổ, đọc không cần Wi-Fi. Mỗi trang vừa một màn hình; sách tự nhớ câu bạn đang đọc.</p>
+<a class="sach" href="sach-lvt.html" data-id="lvt" data-n="2082"><span class="ten">Lục Vân Tiên</span><span class="tg">Nguyễn Đình Chiểu &middot; truyện thơ lục bát &middot; 2082 câu</span><span class="doc"></span></a>
+<a class="sach" href="sach-cpn.html" data-id="cpn" data-n="412"><span class="ten">Chinh phụ ngâm</span><span class="tg">Đặng Trần Côn, bản diễn Nôm tương truyền của Đoàn Thị Điểm &middot; song thất lục bát &middot; 412 câu</span><span class="doc"></span></a>
+<a class="sach" href="sach-coan.html" data-id="coan" data-n="356"><span class="ten">Cung oán ngâm khúc</span><span class="tg">Nguyễn Gia Thiều &middot; song thất lục bát &middot; 356 câu</span><span class="doc"></span></a>
+<a class="sach" href="https://tuongphanbase.github.io/truyenkieu/"><span class="ten">Truyện Kiều</span><span class="tg">Nguyễn Du &middot; 3254 câu, có chú giải &middot; trang riêng, cần Wi-Fi</span></a>
+<div class="nguon">
+<b>Nguồn văn bản:</b> Wikisource tiếng Việt: &ldquo;Lục Vân Tiên (bản Quốc ngữ 2082 câu)&rdquo; phần I&ndash;IV; &ldquo;Chinh phụ ngâm (Đoàn Thị Điểm dịch)&rdquo;; &ldquo;Cung oán ngâm khúc (bản phổ biến)&rdquo;. Các tác phẩm thế kỷ 18&ndash;19, thuộc phạm vi công cộng. Chú thích của Wikisource không chép lại. Bản Chinh phụ ngâm này từng được xem là của Đoàn Thị Điểm; có ý kiến cho là của Phan Huy Ích.
+</div>
+</div>
+<script>
+/* Shows how far each book has been read (kept by sachdoc.js under "kg-sach-<id>"). Plain ES5. */
+(function () {
+  var a = document.getElementsByTagName('a'), i, id, n, v, at, s;
+  for (i = 0; i < a.length; i++) {
+    id = a[i].getAttribute('data-id');
+    if (!id) continue;
+    n = Number(a[i].getAttribute('data-n'));
+    try { v = JSON.parse(window.localStorage.getItem('kg-sach-' + id) || 'null'); } catch (e) { v = null; }
+    at = v && typeof v.at === 'number' ? v.at : 0;
+    if (at <= 0 || at >= n) continue;
+    s = a[i].getElementsByTagName('span');
+    s[s.length - 1].appendChild(document.createTextNode('\u0110ang \u0111\u1ecdc: c\u00e2u ' + (at + 1) + ' / ' + n));
+  }
+})();
+</script>
+<script src="offline.js?v=d6fb31f6"></script>
+</body>
+</html>

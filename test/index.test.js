@@ -12,7 +12,9 @@ const root = path.join(__dirname, '..');
 const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 // Pages in the "every day" block at the top: not games, so not counted with them.
 const everyDay = ['caudongay.html', 'bangtin.html'];
-const games = fs.readdirSync(root).filter((f) => /\.html$/.test(f) && f !== 'index.html' && everyDay.indexOf(f) < 0).sort();
+// The classic books (sach.html and one sach-<id>.html per book): reached from the books block, not games.
+const isBook = (f) => /^sach(-[a-z0-9]+)?\.html$/.test(f);
+const games = fs.readdirSync(root).filter((f) => /\.html$/.test(f) && f !== 'index.html' && everyDay.indexOf(f) < 0 && !isBook(f)).sort();
 
 function cardLinks(html) {
   const out = [];
@@ -24,7 +26,7 @@ function cardLinks(html) {
 
 function sections() {
   const out = [];
-  const re = /<div class="sec" id="(?!ngay")([a-z0-9]+)">([\s\S]*?)<a class="up"/g;
+  const re = /<div class="sec" id="(?!ngay"|sach")([a-z0-9]+)">([\s\S]*?)<a class="up"/g;
   let m;
   while ((m = re.exec(page))) out.push({ id: m[1], cards: cardLinks(m[2]) });
   return out;
@@ -37,7 +39,7 @@ test('every game page is on the home page exactly once', () => {
 });
 
 test('the "every day" block comes before the find box and links its pages once each', () => {
-  const m = /<div class="sec" id="ngay">([\s\S]*?)<\/div>\s*<\/div>\s*<form id="find"/.exec(page);
+  const m = /<div class="sec" id="ngay">([\s\S]*?)<\/div>\s*<\/div>\s*<div class="sec" id="sach">/.exec(page);
   assert.ok(m, 'block #ngay');
   const links = [];
   const re = /<a class="card day" href="([^"]+)"/g;
@@ -45,6 +47,20 @@ test('the "every day" block comes before the find box and links its pages once e
   while ((a = re.exec(m[1]))) links.push(a[1]);
   assert.deepStrictEqual(links, everyDay);
   for (const f of links) assert.ok(fs.existsSync(path.join(root, f)), f + ' is missing');
+});
+
+test('the books block comes before the find box and links the library page', () => {
+  const m = /<div class="sec" id="sach">([\s\S]*?)<\/div>\s*<\/div>\s*<form id="find"/.exec(page);
+  assert.ok(m, 'block #sach before the find box');
+  const links = [];
+  const re = /<a class="card day" href="([^"]+)"/g;
+  let a;
+  while ((a = re.exec(m[1]))) links.push(a[1]);
+  assert.deepStrictEqual(links, ['sach.html']);
+  const lib = fs.readFileSync(path.join(root, 'sach.html'), 'utf8');
+  const books = fs.readdirSync(root).filter((f) => /^sach-[a-z0-9]+\.html$/.test(f)).sort();
+  assert.ok(books.length >= 3, 'book pages');
+  for (const b of books) assert.ok(lib.indexOf('href="' + b + '"') >= 0, 'library links ' + b);
 });
 
 test('every local link points to a file that exists', () => {

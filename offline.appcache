@@ -1,6 +1,6 @@
 CACHE MANIFEST
 # Written by tools/build-offline.js; do not edit by hand.
-# Version 4f434b54d6a5
+# Version b797482034d4
 
 CACHE:
 ./
@@ -67,6 +67,15 @@ offline.js?v=d6fb31f6
 puzzle.js?v=ff185bda
 reversi.html
 ripple.html
+sach-coan.html
+sach-coan.js?v=256c8c21
+sach-cpn.html
+sach-cpn.js?v=14a217ff
+sach-lvt.html
+sach-lvt.js?v=741b01cf
+sach.css?v=cf14befc
+sach.html
+sachdoc.js?v=2a8b9f8f
 shikaku.html
 skyscrapers.html
 solitaire.html
