@@ -41,7 +41,7 @@ if (typeof document !== 'undefined' && document.getElementById && window.SACH) (
     var h = window.innerHeight || document.documentElement.clientHeight || 600;
     var used = 0, ids = ['dau', 'dieukhien', 'chan'], i, el;
     for (i = 0; i < ids.length; i++) { el = document.getElementById(ids[i]); if (el) used += el.offsetHeight; }
-    return Math.max(h - used - 24, size * 6);
+    return Math.max(h - used - 48, size * 6);
   }
 
   function row(i) {
