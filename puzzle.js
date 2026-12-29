@@ -136,7 +136,7 @@ PZ.game = function (P) {
     KG.text(statusEl, done ? 'Solved — well done!' : (n * n - filled) + ' squares to fill' + (msg ? ' — ' + msg : ''));
     var fr = P.frame ? P.frame(pz) : null, sp = P.spacing || 0, extra = fr ? 2 : 0;
     var W = Math.min((window.innerWidth || 600) - 24, (window.innerHeight || 800) - 330, 620);
-    var S = Math.floor((W - sp * (n + extra)) / (n + extra)) - 1, fs = Math.round(S * 0.55), selV = sel >= 0 ? cells[sel] : 0;
+    var S = Math.floor((W - sp * (n + extra + 1) - 4 * (n + extra)) / (n + extra)), fs = Math.round(S * 0.55), selV = sel >= 0 ? cells[sel] : 0;
     var h = ['<table class="pzt ' + (P.tableClass || '') + '" style="' + (sp ? 'border-collapse:separate;border-spacing:' + sp + 'px' : 'border-collapse:collapse') + '">'];
     function clue(v) { return '<td style="width:' + S + 'px;height:' + S + 'px;text-align:center;font-weight:bold;font-size:' + Math.round(S * 0.45) + 'px">' + (v || '') + '</td>'; }
     if (fr) { h.push('<tr><td></td>'); for (i = 0; i < n; i++) h.push(clue(fr.top[i])); h.push('<td></td></tr>'); }

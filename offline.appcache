@@ -1,6 +1,6 @@
 CACHE MANIFEST
 # Written by tools/build-offline.js; do not edit by hand.
-# Version 24721e2fab92
+# Version a0ecf0f42201
 
 CACHE:
 ./
@@ -64,7 +64,7 @@ numberlink.html
 nurikabe.html
 oanquan.html
 offline.js?v=d6fb31f6
-puzzle.js?v=ff185bda
+puzzle.js?v=b041d02e
 reversi.html
 ripple.html
 sach-coan.html
