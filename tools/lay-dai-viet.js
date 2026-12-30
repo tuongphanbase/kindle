@@ -21,7 +21,7 @@ const INTRO = [
 
 /* Brackets of the Chinese kind are missing from older Kindle fonts. */
 function clean(s) {
-  return String(s).normalize('NFC').replace(/\u3014/g, '(').replace(/\u3015/g, ')').replace(/[\r\n|]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return String(s).normalize('NFC').replace(/\s*\u3014/g, ' (').replace(/\u3015/g, ')').replace(/[\r\n|]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
 function convert(src) {

@@ -70,7 +70,7 @@ function pieces(text) {
     return out;
   }
   const out = [];
-  for (const s of cut(text, /(?<=[.!?:]["\u201d)]?)\s+/)) {
+  for (const s of cut(text, /(?<=[.!?]["\u201d)]?)\s+/)) {
     if (s.length <= PIECE) out.push(s);
     else out.push.apply(out, cut(s, /(?<=[,;])\s+/));
   }
