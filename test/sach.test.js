@@ -27,8 +27,13 @@ test('each book has the expected number of verses, no empty line, ASCII-only dat
   for (const b of build.BOOKS) {
     const d = bookData(b.out);
     assert.strictEqual(d.id, b.id);
-    assert.strictEqual(d.lines.length, b.cau, b.id + ' verse count');
-    for (const l of d.lines) assert.ok(l.trim().length > 4, b.id + ' line: ' + l);
+    if (b.kieu === 'vanxuoi') {
+      assert.ok(Array.isArray(d.doan) && d.doan.length > 1000, b.id + ' units');
+      for (const u of d.doan) assert.ok(u[1].length <= build.PIECE, b.id + ' piece too long: ' + u[1].slice(0, 40));
+    } else {
+      assert.strictEqual(d.lines.length, b.cau, b.id + ' verse count');
+      for (const l of d.lines) assert.ok(l.trim().length > 4, b.id + ' line: ' + l);
+    }
     const src = read(b.out);
     for (let i = 0; i < src.length; i++) assert.ok(src.charCodeAt(i) < 128, b.out + ' non-ASCII at ' + i);
     assert.ok(fs.existsSync(path.join(root, b.page)), b.page);
@@ -146,4 +151,93 @@ test('the library page links every book and names the sources', () => {
   for (const b of build.BOOKS) assert.ok(lib.indexOf('href="' + b.page + '"') >= 0, b.page);
   assert.ok(lib.indexOf('https://tuongphanbase.github.io/truyenkieu/') >= 0, 'Truy\u1ec7n Ki\u1ec1u link');
   assert.ok(/Wikisource/.test(lib), 'source named');
+});
+
+/* Dai Viet su ky (prose): the whole of Ban ky volumes 1-3 from the source repo, cut into pieces. */
+test('Dai Viet su ky: all years 968-1138 the source has (not 1065, 1133), every voice, the note that nobody has checked it', () => {
+  const d = bookData('sach-dvsk.js');
+  assert.strictEqual(d.kieu, 'vanxuoi');
+  const starts = (k) => d.doan.filter((u) => u[0] === k && !u[2]).length;
+  assert.strictEqual(starts('C'), 882, 'chronicle paragraphs');
+  assert.strictEqual(starts('H'), 17, 'Le Van Huu');
+  assert.strictEqual(starts('L'), 46, 'Ngo Si Lien');
+  assert.strictEqual(starts('T'), 14, 'reign summaries');
+  assert.strictEqual(starts('D'), 10, 'reigns');
+  const years = new Set(d.doan.filter((u) => u[0] === 'N').map((u) => u[3]));
+  for (let y = 968; y <= 1138; y++) if (y !== 1065 && y !== 1133) assert.ok(years.has(y), 'year ' + y);
+  assert.ok(!years.has(1065) && !years.has(1133), 'the source records nothing for 1065 and 1133');
+  const intro = d.doan.filter((u) => u[0] === 'G').map((u) => u[1]).join(' ');
+  assert.match(intro, /Claude Duet d\u1ecbch/);
+  assert.match(intro, /ch\u01b0a c\u00f3 ng\u01b0\u1eddi chuy\u00ean m\u00f4n so\u00e1t/);
+  assert.ok(!/[\u3014\u3015]/.test(JSON.stringify(d.doan)), 'no CJK brackets (missing from Kindle fonts)');
+  const lib = read('sach.html');
+  assert.match(lib, /ch\u01b0a c\u00f3 ng\u01b0\u1eddi chuy\u00ean m\u00f4n so\u00e1t/);
+  assert.ok(lib.indexOf('https://github.com/tuongphanbase/dai-viet-su-ky-toan-thu') >= 0, 'source repo linked');
+});
+
+test('prose pieces: long paragraphs cut at sentence ends, nothing lost', () => {
+  const s = 'M\u1ed9t c\u00e2u ng\u1eafn. '.repeat(60).trim();
+  const p = build.pieces(s);
+  assert.ok(p.length > 1);
+  for (const x of p) { assert.ok(x.length <= build.PIECE); assert.match(x, /\.$/); }
+  assert.strictEqual(p.join(' '), s);
+  const long = ('ch\u1eef, ').repeat(120).trim();
+  assert.strictEqual(build.pieces(long).join(' '), long);
+  for (const x of build.pieces(long)) assert.ok(x.length <= build.PIECE);
+});
+
+test('prose reader: pages by year, keeps the year, goes to a year, voices labelled', () => {
+  const store = {};
+  const a = open('sach-dvsk.html', store, 600);
+  assert.match(a.pos(), /^\u0110inh Ti\u00ean Ho\u00e0ng \u00b7 \d+%$|^\u0110\u1ea1i Vi\u1ec7t/);
+  assert.strictEqual(a.els.truoc.disabled, true);
+  a.els['so-cau'].value = '1010';
+  a.els.den.onsubmit();
+  assert.match(a.pos(), /^N\u0103m 1010 \u00b7 \d+%$/);
+  const saved = JSON.parse(store['kg-sach-dvsk']);
+  assert.strictEqual(saved.nam, 1010);
+  assert.strictEqual(typeof saved.n, 'number');
+  const top = a.els.trang.kids[0];
+  assert.strictEqual(top.className, 'nam');
+  assert.strictEqual(top.kids[0].kids[0].t, '1010');
+  a.els['so-cau'].value = '1133';
+  a.els.den.onsubmit();
+  assert.match(a.pos(), /^N\u0103m 1134 /, 'a missing year goes to the next one');
+  a.els['so-cau'].value = '1500';
+  a.els.den.onsubmit();
+  assert.match(a.pos(), /^N\u0103m 1134 /, 'a year past the end is ignored');
+  // Opens again in the saved year; a rebuilt book (other size) still opens at the saved year.
+  const b = open('sach-dvsk.html', store, 600);
+  assert.match(b.pos(), /^N\u0103m 1134 /);
+  const moved = { 'kg-sach-dvsk': JSON.stringify({ at: 5, n: 3, nam: 1072 }) };
+  const c = open('sach-dvsk.html', moved, 600);
+  assert.match(c.pos(), /^N\u0103m 1072 /);
+  // Every page: no heading at the foot, and a comment that goes on from the page before is named.
+  const d = open('sach-dvsk.html', {}, 600);
+  const head = new Set(['quyen', 'doi', 'nam']);
+  let pages = 0, named = 0;
+  while (!d.els.sau.disabled && pages < 2000) {
+    const kids = d.els.trang.kids;
+    if (kids.length > 1) assert.ok(!head.has(kids[kids.length - 1].className), 'heading at the foot of page ' + pages);
+    if (/\bban\b/.test(kids[0].className)) { assert.strictEqual(kids[0].kids[0].className, 'ai'); named++; }
+    d.els.sau.onclick();
+    pages++;
+  }
+  assert.ok(pages > 100 && pages < 2000, 'pages: ' + pages);
+  assert.ok(named > 0);
+  assert.match(d.pos(), /100%$/);
+});
+
+test('the library page shows the year being read in the prose book', () => {
+  const lib = read('sach.html');
+  const js = /<script>([\s\S]*?)<\/script>/.exec(lib)[1];
+  const span = () => ({ kids: [], appendChild(k) { this.kids.push(k); } });
+  const spans = [span(), span(), span()];
+  const link = { getAttribute: (k) => ({ 'data-id': 'dvsk', 'data-kieu': 'nam' })[k] || null, getElementsByTagName: () => spans };
+  const ctx = {
+    document: { getElementsByTagName: () => [link], createTextNode: (t) => ({ t }) },
+    window: { localStorage: { getItem: () => JSON.stringify({ at: 40, n: 1715, nam: 1009 }) } }
+  };
+  vm.runInNewContext(js, ctx);
+  assert.strictEqual(spans[2].kids[0].t, '\u0110ang \u0111\u1ecdc: n\u0103m 1009');
 });

@@ -1,6 +1,6 @@
 CACHE MANIFEST
 # Written by tools/build-offline.js; do not edit by hand.
-# Version a0ecf0f42201
+# Version 59b1c26da983
 
 CACHE:
 ./
@@ -71,11 +71,13 @@ sach-coan.html
 sach-coan.js?v=256c8c21
 sach-cpn.html
 sach-cpn.js?v=14a217ff
+sach-dvsk.html
+sach-dvsk.js?v=ac443e4c
 sach-lvt.html
 sach-lvt.js?v=741b01cf
-sach.css?v=cf14befc
+sach.css?v=598700a8
 sach.html
-sachdoc.js?v=ba8ac7bd
+sachdoc.js?v=1ac2ce6d
 shikaku.html
 skyscrapers.html
 solitaire.html

@@ -25,3 +25,20 @@
   .cau.l6 .chu { padding-left: 1.1em; }
   .dieukhien button { min-width: 80px; }
 }
+/* Prose books (Dai Viet su ky): the chronicle in plain text, Le Van Huu in a box with a thick bar on the left,
+   Ngo Si Lien in a dashed box, each with its name in bold, so the three voices stay apart on e-ink. */
+.vanxuoi { line-height: 1.45; text-align: left; }
+.vanxuoi .doan { margin: 0 0 0.45em; text-indent: 1.2em; }
+.vanxuoi .doan.tiep { text-indent: 0; }
+.vanxuoi .tom { font-style: italic; }
+.vanxuoi .ban { text-indent: 0; padding: 0.2em 0.4em 0.25em 0.6em; margin: 0.3em 0 0.55em; }
+.vanxuoi .lvh { border-left: 6px solid #000; }
+.vanxuoi .nsl { border: 2px dashed #000; }
+.vanxuoi .ban.tiep { margin-top: -0.4em; }
+.vanxuoi .ai { font-style: normal; }
+.vanxuoi .chuthich { font-size: 0.78em; line-height: 1.35; margin: -0.2em 0 0.5em 1.2em; padding-left: 0.4em; border-left: 1px solid #000; }
+.vanxuoi .nam { font-size: 0.9em; margin: 0.5em 0 0.3em; padding-top: 0.2em; border-top: 1px solid #000; }
+.vanxuoi .nam b { font-size: 1.15em; }
+.vanxuoi .doi { font-size: 1.25em; font-weight: bold; text-align: center; margin: 0.4em 0 0.3em; padding-bottom: 0.15em; border-bottom: 2px solid #000; }
+.vanxuoi .quyen { text-align: center; font-weight: bold; font-size: 0.95em; margin: 0.4em 0 0.2em; letter-spacing: 0.05em; }
+.vanxuoi .gt { font-size: 0.85em; border: 2px solid #000; padding: 0.3em 0.5em; margin-bottom: 0.4em; }
