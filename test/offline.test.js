@@ -166,6 +166,21 @@ test('sw.js saves everything, then works with no connection', async () => {
   assert.strictEqual(w.fire('fetch', { request: new w.Request('https://other.example/x.js') }), undefined, 'other sites left alone');
 });
 
+test('sw.js fetches a script whose ?v= number is newer than the saved copy, and falls back to it offline', async () => {
+  const w = swWorld();
+  await w.fire('install');
+  await w.fire('activate');
+  const newer = BASE + 'sachdoc.js?v=00000000';
+  const before = w.fetched.length;
+  const r = await w.fire('fetch', { request: new w.Request(newer) });
+  assert.ok(r && r.body, 'served');
+  assert.strictEqual(w.fetched[w.fetched.length - 1], newer, 'fetched from the network');
+  assert.strictEqual(w.fetched.length, before + 1);
+  w.setOnline(false);
+  const off = await w.fire('fetch', { request: new w.Request(newer) });
+  assert.ok(off && off.body, 'the saved copy is used with no connection');
+});
+
 /* ---- A stand-in page around offline.js ---- */
 function page(opts) {
   const box = opts.home ? { kids: [], innerHTML: '', appendChild(n) { this.kids.push(n); } } : null;
